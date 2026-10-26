@@ -4,6 +4,7 @@ import PlatformOverview from './pages/PlatformOverview';
 import KycTab from './pages/KycTab';
 import DisputesTab from './pages/DisputesTab';
 import FinancialsTab from './pages/FinancialsTab';
+import AdminServicesAuditTab from './pages/AdminServicesAuditTab';
 import {
   SystemConfigModal,
   AdminProfileModal,
@@ -133,6 +134,7 @@ export default function App() {
 
   const navItems = [
     { id: 'telemetry', label: 'System Core', icon: 'analytics' },
+    { id: 'services', label: 'Agency Rates & Offers', icon: 'pest_control' },
     { id: 'kyc', label: `Agency KYC (${pendingAgencies.length})`, icon: 'how_to_reg', count: pendingAgencies.length },
     { id: 'disputes', label: `Disputes (${disputes.length})`, icon: 'gavel', count: disputes.length },
     { id: 'financials', label: 'Settlements & GMV', icon: 'payments' },
@@ -472,6 +474,7 @@ export default function App() {
             />
           )}
           {activeTab === 'financials' && <FinancialsTab showToast={showToast} />}
+          {activeTab === 'services' && <AdminServicesAuditTab showToast={showToast} />}
         </main>
       </div>
     </div>

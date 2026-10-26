@@ -23,7 +23,6 @@ import { answerWorkerSafetyQuestion } from './lib/api/index.js';
 import WorkerOverviewSection from './pages/WorkerOverviewSection.jsx';
 import ActiveJobWorkspaceSection from './pages/ActiveJobWorkspaceSection.jsx';
 import RouteSection from './pages/RouteSection.jsx';
-import EarningsSection from './pages/EarningsSection.jsx';
 import SafetySection from './pages/SafetySection.jsx';
 
 function useToast() {
@@ -124,12 +123,25 @@ export default function App() {
   const { toasts, show: toast } = useToast();
 
   useEffect(() => {
-    syncFromRemote();
-    const id = setInterval(() => syncFromRemote(), 3000);
+    if (typeof syncFromRemote === 'function') {
+      syncFromRemote();
+    }
+    const id = setInterval(() => {
+      if (typeof syncFromRemote === 'function') {
+        syncFromRemote();
+      }
+    }, 3000);
     return () => clearInterval(id);
   }, [syncFromRemote]);
 
   const toggleDuty = (st) => setDutyStatus(st);
+
+  // If active section is invalid (e.g. removed 'earnings'), fallback to overview
+  useEffect(() => {
+    if (!['overview', 'workspace', 'route', 'safety'].includes(activeSection)) {
+      setActiveSection('overview');
+    }
+  }, [activeSection]);
 
   const navItems = [
     {
@@ -142,19 +154,13 @@ export default function App() {
       id: 'workspace',
       label: 'Active Jobs & Workspace',
       icon: Briefcase,
-      badge: booking && booking.status !== 'CANCELLED' ? booking.status.replace(/_/g, ' ') : 'Idle',
+      badge: booking?.status && booking.status !== 'CANCELLED' ? booking.status.replace(/_/g, ' ') : 'Idle',
     },
     {
       id: 'route',
       label: "Today's Route & Stops",
       icon: MapPin,
       badge: '4 Completed',
-    },
-    {
-      id: 'earnings',
-      label: 'Earnings & UPI Payout',
-      icon: Wallet,
-      badge: `Rs. ${earnings.today}`,
     },
     {
       id: 'safety',
@@ -176,10 +182,6 @@ export default function App() {
     route: {
       title: "Today's Completed Route History & Warranty Registry",
       subtitle: 'Verified audit log of completed treatments with client locality, chemical formulations, and warranties',
-    },
-    earnings: {
-      title: 'Technician Earnings & Instant UPI Settlement',
-      subtitle: 'Track daily commission payouts, safety compliance bonuses, and instant IMPS transfers',
     },
     safety: {
       title: 'CIB&RC Chemical Safety Data Sheets & AI Assistant',
@@ -642,13 +644,17 @@ export default function App() {
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
+                  justifyContent: 'center',
                   gap: 8,
                   padding: '8px 16px',
                   borderRadius: 10,
                   fontWeight: 800,
                   fontSize: '0.86rem',
+                  minWidth: 104,
+                  flexShrink: 0,
+                  boxSizing: 'border-box',
                   cursor: 'pointer',
-                  transition: 'all 0.18s ease',
+                  transition: 'background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease',
                   background: dutyStatus === 'ON_DUTY' ? '#003527' : 'transparent',
                   color: dutyStatus === 'ON_DUTY' ? '#FFFFFF' : '#707974',
                   boxShadow: dutyStatus === 'ON_DUTY' ? '0 2px 8px rgba(0, 53, 39, 0.25)' : 'none',
@@ -678,13 +684,17 @@ export default function App() {
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
+                  justifyContent: 'center',
                   gap: 8,
                   padding: '8px 16px',
                   borderRadius: 10,
                   fontWeight: 800,
                   fontSize: '0.86rem',
+                  minWidth: 104,
+                  flexShrink: 0,
+                  boxSizing: 'border-box',
                   cursor: 'pointer',
-                  transition: 'all 0.18s ease',
+                  transition: 'background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease',
                   background: dutyStatus === 'ON_JOB' ? '#FEA619' : 'transparent',
                   color: dutyStatus === 'ON_JOB' ? '#1C1C19' : '#707974',
                   boxShadow: dutyStatus === 'ON_JOB' ? '0 2px 8px rgba(254, 166, 25, 0.3)' : 'none',
@@ -714,13 +724,17 @@ export default function App() {
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
+                  justifyContent: 'center',
                   gap: 8,
                   padding: '8px 16px',
                   borderRadius: 10,
                   fontWeight: 800,
                   fontSize: '0.86rem',
+                  minWidth: 104,
+                  flexShrink: 0,
+                  boxSizing: 'border-box',
                   cursor: 'pointer',
-                  transition: 'all 0.18s ease',
+                  transition: 'background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease',
                   background: dutyStatus === 'OFF_DUTY' ? '#1C1C19' : 'transparent',
                   color: dutyStatus === 'OFF_DUTY' ? '#FFFFFF' : '#707974',
                 }}
@@ -753,7 +767,6 @@ export default function App() {
           {activeSection === 'route' && (
             <RouteSection toast={toast} onNavigate={setActiveSection} />
           )}
-          {activeSection === 'earnings' && <EarningsSection toast={toast} />}
           {activeSection === 'safety' && (
             <SafetySection toast={toast} openExposureModal={() => setSosModalOpen(true)} />
           )}

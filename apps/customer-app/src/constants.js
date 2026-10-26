@@ -10,6 +10,7 @@ import {
 
 export const PEST_IMAGES = {
   cockroaches: '/assets/services/service-cockroach.png',
+  ants: '/assets/services/service-ant.png',
   termites: '/assets/services/service-termite.png',
   bedbugs: '/assets/services/service-bedbug.png',
   rodents: '/assets/services/service-rodent.png',
