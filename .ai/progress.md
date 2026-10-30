@@ -61,3 +61,7 @@
    - *Fix:* Reset state via POST to `http://localhost:<PORT>/api/state/reset` or delete `.pest-free-live-state.json`.
 3. **Pure JS Constraint:**
    - *Gotcha:* Never create `.ts` or `.tsx` files. Vitest is configured for pure JavaScript module resolution.
+5. **Turbo 2.0 Config Migration:**
+   - *Gotcha:* Turbo 2.0 requires `"tasks"` key instead of deprecated `"pipeline"` in `turbo.json`.
+6. **PNPM Workspace Resolution on Fresh Clones:**
+   - *Gotcha:* Ensure `.npmrc` has `link-workspace-packages=true` and `prefer-workspace-packages=true` so local `@pest-free/*` packages link properly.

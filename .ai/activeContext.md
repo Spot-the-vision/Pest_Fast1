@@ -2,7 +2,7 @@
 
 ## 1. Current Sprint & Focus
 - **Primary Objective:** Monorepo governance stabilization, AI pair programming context bootstrap, and end-to-end flow integrity verification.
-- **Current Workspace Target:** `c:\Users\ajith\Downloads\Pest_Fast1-main\Pest_Fast1-main` confirmed as the primary active codebase (containing full git history, latest UI polish, and production dist builds).
+- **Current Workspace Target:** `d:\Startup\Pest_Fast` initialized with pnpm workspace dependencies, `.npmrc`, Turbo 2.0 tasks configuration, and active single-port platform dev server on `:3000`.
 - **Secondary Focus:** Unified Single-Port Host (`dev.mjs`). All 4 dashboards (`/customer`, `/technician`, `/agency`, `/admin`) + `/api/state` run exclusively on a single dynamic port (default 3000) via URL path routing. Legacy multi-port mode (`--multi` on 5174/5175/5176) removed.
 
 ---
