@@ -334,10 +334,10 @@ button, input, select, textarea {
 
 /* ─── Grids & Cards ───────────────────────────────────────────────────────── */
 .booking-layout {
-  display: grid;
-  grid-template-columns: 1.55fr 1fr;
+  display: flex;
+  flex-direction: column;
   gap: 24px;
-  align-items: start;
+  width: 100%;
 }
 
 .dashboard-grid-2 {
@@ -402,39 +402,48 @@ button, input, select, textarea {
 /* ─── Selectable Option Cards (Pest, Size, Plan, Slot) ────────────────────── */
 .select-grid-3 {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
+  width: 100%;
 }
 
 .select-grid-5 {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 10px;
+  width: 100%;
 }
 
 .select-card {
   background: var(--surface);
   border: 2px solid var(--border);
   border-radius: 14px;
-  padding: 16px;
+  padding: 14px;
   text-align: left;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 8px;
+  outline: none;
+  box-sizing: border-box;
+  overflow: hidden;
+  word-break: break-word;
+  transform: none !important;
 }
 
 .select-card:hover {
   border-color: var(--primary);
   background: #FFFFFF;
+  transform: none !important;
 }
 
 .select-card.selected {
   background: var(--primary-light);
   border-color: var(--primary);
   box-shadow: 0 4px 14px rgba(31, 91, 58, 0.12);
+  transform: none !important;
 }
 
 .select-card-title {
@@ -1450,15 +1459,15 @@ button, input, select, textarea {
 
 .select-grid-3 {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
   width: 100%;
 }
 
 .select-grid-5 {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
   width: 100%;
 }
 

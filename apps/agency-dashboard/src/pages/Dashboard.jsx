@@ -7,6 +7,8 @@ import ProfileModal from '../components/ProfileModal';
 import SectionHeader from '../components/SectionHeader';
 import Sidebar from '../components/Sidebar';
 import Header from '../components/Header';
+import ServicesManagement from '../components/ServicesManagement';
+import { DEFAULT_AGENCY_SERVICES } from '@pest-free/shared-config';
 import { StatCard, WorkerCard } from '../components/Cards';
 import { WorkerKycDossierModal, ClientHistoryModal } from '../components/modals/AgencyModals';
 
@@ -19,7 +21,46 @@ export default function AgencyDashboard({ onLogout }) {
   const [selectedClient, setSelectedClient] = useState(null);
   const [selectedKycDossier, setSelectedKycDossier] = useState(null);
   const [toast, setToast] = useState({ message: null, type: 'info' });
-  const [activeSectionFilter, setActiveSectionFilter] = useState('all'); // 'all' | 'stats' | 'tracking' | 'bookings' | 'kyc' | 'clients' | 'analytics' | 'settings'
+  const [activeSectionFilter, setActiveSectionFilter] = useState('all'); // 'all' | 'stats' | 'tracking' | 'bookings' | 'services' | 'kyc' | 'clients' | 'analytics' | 'settings'
+  const [agencyServices, setAgencyServices] = useState(DEFAULT_AGENCY_SERVICES);
+
+  React.useEffect(() => {
+    let isMounted = true;
+    fetch('/api/state')
+      .then(r => r.json())
+      .then(data => {
+        if (isMounted && data && Array.isArray(data.agencyServices) && data.agencyServices.length > 0) {
+          setAgencyServices(data.agencyServices);
+        }
+      })
+      .catch(() => {});
+    return () => { isMounted = false; };
+  }, []);
+
+  const handleUpdateService = async (updatedSvc) => {
+    const next = agencyServices.map(s => s.id === updatedSvc.id ? updatedSvc : s);
+    setAgencyServices(next);
+    try {
+      await fetch('/api/state', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ agencyServices: next }),
+      });
+    } catch (_) {}
+  };
+
+  const handleResetServices = async () => {
+    setAgencyServices(DEFAULT_AGENCY_SERVICES);
+    try {
+      await fetch('/api/state', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ agencyServices: DEFAULT_AGENCY_SERVICES }),
+      });
+    } catch (_) {}
+    showToast('Reset all services to factory baseline rates and warranties', 'info');
+  };
+
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [profile, setProfile] = useState({
@@ -108,11 +149,84 @@ export default function AgencyDashboard({ onLogout }) {
     }
   ]);
 
-  // ── Active Fleet Technicians ──
+  // ── Active Fleet Technicians & Individual Earnings Performance ──
   const [workers, setWorkers] = useState([
-    { id: 1, name: 'Rajesh Kumar', role: 'Sr. Tech', phone: '+91 98765 43210', rating: '4.9', reviews: 142, jobs: 184, tasks: 3, status: 'En Route', location: 'Sector 4, Indiranagar', avatar: 'https://lh3.googleusercontent.com/aida-public/AB6AXuAuxXXV1jSNUTXU41FXe-ba2wm-yh3SQqTmGNaAzsq7zpDOpfqxL6en2hA6lwFVq3VPmM8gjG9iHolEgfNAVHt6caHvUx8YdMQKrEgGohtqxuebI1Vnq2-kgMRQazq5oQD9WjycPYgittV2pouwUegwchEjF97nd1_qA41sbIUlT8BaaWsRjf873RX-lmoWAoQeLJPeMd9HJ_id66kUCWWnvg2Npc6hQ6s0yh3AtYVC2CbWoAbpscfhPA' },
-    { id: 2, name: 'Anita Desai', role: 'Gel Specialist', phone: '+91 97123 88491', rating: '5.0', reviews: 98, jobs: 112, tasks: 2, status: 'On Job Site', location: 'Palm Meadows Villa 18', avatar: 'https://lh3.googleusercontent.com/aida-public/AB6AXuCrC9rrAJYVTRqQ_Oxh3qJJ0vv8yBc1LYbR-ijWb7mt55USG8ahSKFzTTlmp2LF9Yi2iS5ScP69as2vCxXdpfOHtVKqjRqnqr8DnKPZIxZpV6YSh2tBL_T5jxLwnJ_BOL4Z0bpYxe5fY76Xn1a9HqGVQrTTdDqeqog3ZK7_DoEoasUAU88PdvV6PUfHt3WJi2JrSPHHwlMifsvCXsqDHOaJvIJEa3A8sRA-ZYFYqol7cCckZtmTv4Wn0Q' },
-    { id: 3, name: 'Vikram Solanki', role: 'Termite Lead', phone: '+91 94560 11234', rating: '4.8', reviews: 210, jobs: 235, tasks: 4, status: 'Active Drill', location: 'Koramangala 5th Block', avatar: 'https://lh3.googleusercontent.com/aida-public/AB6AXuDoVlUSKBUsHDH0wML_zIBiMWolKYsV-pyk2TeO4IT6XK6yWWL_DS8avVlBAdr88R6Vty0-K1ppdRFXq82I4wx6AhWDv7RgQ6GzIn4E7HjN28nlX5793EiQhNKGYjWpA61mScDJQqOICLnawzJYCY8UVYrtpWkpoQMgZcI0pirkzo-5A8aBb6qxf7IXzT0Xmr0SMD-PiOPOdSP14QuFkWQnUbMI9zMe4ByMghqxpULcS8RM1n10_UifFA' },
+    {
+      id: 1,
+      name: 'Rajesh Kumar',
+      role: 'Sr. Applicator & Drill Lead',
+      phone: '+91 98765 43210',
+      license: 'CIB-KA-8812',
+      rating: '4.92',
+      reviews: 142,
+      weeklyEarned: '₹7,840',
+      weeklyJobs: '10 Jobs',
+      monthlyEarned: '₹31,450',
+      monthlyJobs: '42 Jobs',
+      overallEarned: '₹1,56,800',
+      totalJobs: 184,
+      tasks: 3,
+      status: 'On-Duty · In Field',
+      location: 'Sector 4, Indiranagar',
+      avatar: 'https://lh3.googleusercontent.com/aida-public/AB6AXuAuxXXV1jSNUTXU41FXe-ba2wm-yh3SQqTmGNaAzsq7zpDOpfqxL6en2hA6lwFVq3VPmM8gjG9iHolEgfNAVHt6caHvUx8YdMQKrEgGohtqxuebI1Vnq2-kgMRQazq5oQD9WjycPYgittV2pouwUegwchEjF97nd1_qA41sbIUlT8BaaWsRjf873RX-lmoWAoQeLJPeMd9HJ_id66kUCWWnvg2Npc6hQ6s0yh3AtYVC2CbWoAbpscfhPA'
+    },
+    {
+      id: 2,
+      name: 'Anita Desai',
+      role: 'Gel Specialist & Odorless Lead',
+      phone: '+91 97123 88491',
+      license: 'CIB-KA-9904',
+      rating: '5.00',
+      reviews: 98,
+      weeklyEarned: '₹6,420',
+      weeklyJobs: '8 Jobs',
+      monthlyEarned: '₹26,800',
+      monthlyJobs: '34 Jobs',
+      overallEarned: '₹1,24,500',
+      totalJobs: 112,
+      tasks: 2,
+      status: 'On-Duty · On Job Site',
+      location: 'Palm Meadows Villa 18',
+      avatar: 'https://lh3.googleusercontent.com/aida-public/AB6AXuCrC9rrAJYVTRqQ_Oxh3qJJ0vv8yBc1LYbR-ijWb7mt55USG8ahSKFzTTlmp2LF9Yi2iS5ScP69as2vCxXdpfOHtVKqjRqnqr8DnKPZIxZpV6YSh2tBL_T5jxLwnJ_BOL4Z0bpYxe5fY76Xn1a9HqGVQrTTdDqeqog3ZK7_DoEoasUAU88PdvV6PUfHt3WJi2JrSPHHwlMifsvCXsqDHOaJvIJEa3A8sRA-ZYFYqol7cCckZtmTv4Wn0Q'
+    },
+    {
+      id: 3,
+      name: 'Vikram Solanki',
+      role: 'Termite Drill Lead',
+      phone: '+91 94560 11234',
+      license: 'CIB-KA-7721',
+      rating: '4.88',
+      reviews: 210,
+      weeklyEarned: '₹9,120',
+      weeklyJobs: '11 Jobs',
+      monthlyEarned: '₹36,900',
+      monthlyJobs: '46 Jobs',
+      overallEarned: '₹1,88,400',
+      totalJobs: 235,
+      tasks: 4,
+      status: 'On-Duty · Active Drill',
+      location: 'Koramangala 5th Block',
+      avatar: 'https://lh3.googleusercontent.com/aida-public/AB6AXuDoVlUSKBUsHDH0wML_zIBiMWolKYsV-pyk2TeO4IT6XK6yWWL_DS8avVlBAdr88R6Vty0-K1ppdRFXq82I4wx6AhWDv7RgQ6GzIn4E7HjN28nlX5793EiQhNKGYjWpA61mScDJQqOICLnawzJYCY8UVYrtpWkpoQMgZcI0pirkzo-5A8aBb6qxf7IXzT0Xmr0SMD-PiOPOdSP14QuFkWQnUbMI9zMe4ByMghqxpULcS8RM1n10_UifFA'
+    },
+    {
+      id: 4,
+      name: 'Arjun Sharma',
+      role: 'Master Applicator (CIB&RC)',
+      phone: '+91 98765 43210',
+      license: 'CHL-2024-889',
+      rating: '4.92',
+      reviews: 428,
+      weeklyEarned: '₹11,400',
+      weeklyJobs: '14 Jobs',
+      monthlyEarned: '₹44,800',
+      monthlyJobs: '58 Jobs',
+      overallEarned: '₹2,34,500',
+      totalJobs: 428,
+      tasks: 1,
+      status: 'On-Duty · Doorstep Dispatch',
+      location: 'Jayanagar 4th Block',
+      avatar: 'https://lh3.googleusercontent.com/aida-public/AB6AXuAuxXXV1jSNUTXU41FXe-ba2wm-yh3SQqTmGNaAzsq7zpDOpfqxL6en2hA6lwFVq3VPmM8gjG9iHolEgfNAVHt6caHvUx8YdMQKrEgGohtqxuebI1Vnq2-kgMRQazq5oQD9WjycPYgittV2pouwUegwchEjF97nd1_qA41sbIUlT8BaaWsRjf873RX-lmoWAoQeLJPeMd9HJ_id66kUCWWnvg2Npc6hQ6s0yh3AtYVC2CbWoAbpscfhPA'
+    },
   ]);
 
   const handleApproveWorkerKYC = (app) => {
@@ -123,11 +237,17 @@ export default function AgencyDashboard({ onLogout }) {
       name: app.name,
       role: app.specialization.split(' ')[0] + ' Specialist',
       phone: app.phone,
+      license: app.pestLicense || 'CIB-KA-2024',
       rating: '5.0',
       reviews: 1,
-      jobs: 1,
+      weeklyEarned: '₹1,200',
+      weeklyJobs: '2 Jobs',
+      monthlyEarned: '₹4,800',
+      monthlyJobs: '6 Jobs',
+      overallEarned: '₹4,800',
+      totalJobs: 6,
       tasks: 2,
-      status: 'On Job Site',
+      status: 'On-Duty · Deployed',
       location: app.city,
       avatar: app.avatar
     };
@@ -179,6 +299,7 @@ export default function AgencyDashboard({ onLogout }) {
         onSelectSection={sec => setActiveSectionFilter(sec)}
         workerKycCount={workerApplications.length}
         bookingsCount={bookings.length}
+        servicesCount={agencyServices.length}
         showToast={showToast}
         onOpenProfile={() => setShowProfileModal(true)}
         profile={profile}
@@ -259,6 +380,7 @@ export default function AgencyDashboard({ onLogout }) {
                       activeSectionFilter === 'stats' ? 'Executive Stats & Telemetry' :
                       activeSectionFilter === 'tracking' ? 'Live Urban GPS Tracking' :
                       activeSectionFilter === 'bookings' ? 'Operations Bar' :
+                      activeSectionFilter === 'services' ? 'Services, Tariffs & Warranty Engine' :
                       activeSectionFilter === 'kyc' ? 'Worker KYC Approvals' :
                       activeSectionFilter === 'clients' ? 'Client Directory' :
                       activeSectionFilter === 'analytics' ? 'Analytics & Reports' :
@@ -500,121 +622,236 @@ export default function AgencyDashboard({ onLogout }) {
           )}
 
           {/* ═══════════════════════════════════════════════════════════════════════
-              SECTION 4: Worker Module KYC Approvals (Inline Section)
+              SECTION: Services, Dynamic Pricing, Warranties & Active Offers
+          ═══════════════════════════════════════════════════════════════════════ */}
+          {(activeSectionFilter === 'all' || activeSectionFilter === 'services') && (
+            <section className="mb-8" id="sec-services">
+              <ServicesManagement
+                services={agencyServices}
+                onUpdateService={handleUpdateService}
+                onResetDefaults={handleResetServices}
+                showToast={showToast}
+              />
+            </section>
+          )}
+
+          {/* ═══════════════════════════════════════════════════════════════════════
+              SECTION 4: Workers & KYC (First Worker Stats, Then KYC Approvals at Bottom)
           ═══════════════════════════════════════════════════════════════════════ */}
           {(activeSectionFilter === 'all' || activeSectionFilter === 'kyc') && (
-            <section className="rounded-3xl border border-[#ebe8e3] bg-white p-6 flex flex-col mb-8 shadow-xs" id="sec-kyc">
-              <SectionHeader
-                icon="how_to_reg"
-                title="Worker Module KYC Approvals & Registration Queue"
-                subtitle="Direct applications submitted by field technicians via the Worker Mobile Module. Inspect CIB&RC permits and approve to grant live dispatch rights."
-                badge={`${workerApplications.length} Awaiting Verification`}
-              />
+            <div className="flex flex-col gap-6 mb-8" id="sec-kyc">
+              {/* TOP: Worker Fleet Roster & Individual Horizontal Performance Stats */}
+              <section className="rounded-3xl border border-[#ebe8e3] bg-white p-6 flex flex-col shadow-xs">
+                <SectionHeader
+                  icon="badge"
+                  title="Worker Fleet Statistics & Individual Real-time Performance"
+                  subtitle="Detailed horizontal breakdown of every field technician: week earnings, month earnings, rating average, and overall lifetime statistics."
+                  badge={`${workers.length} Active Field Technicians`}
+                />
 
-              {workerApplications.length === 0 ? (
-                <div className="p-10 rounded-2xl bg-[#fcf9f4] border border-dashed border-[#ebe8e3] text-center flex flex-col items-center justify-center gap-2">
-                  <span className="material-symbols-outlined text-[#003527] text-[44px]">task_alt</span>
-                  <h3 className="font-bold text-[#003527] text-base">All Worker Applications Vetted!</h3>
-                  <p className="text-xs text-[#707974] max-w-md">
-                    Zero pending KYC reviews from the worker module. All registered technicians are actively certified and deployed into the field roster.
-                  </p>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                  {workerApplications.map(app => (
-                    <div key={app.id} className="rounded-2xl border border-[#ebe8e3] bg-[#fcf9f4] hover:bg-white p-5 flex flex-col justify-between gap-4 transition-all shadow-xs hover:shadow-md hover:border-[#003527]/30">
-                      <div className="flex flex-col gap-3">
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="flex items-center gap-3">
-                            <div className="relative shrink-0">
-                              <img src={app.avatar} alt={app.name} className="w-12 h-12 rounded-2xl object-cover border border-[#ebe8e3]" />
-                              <span className="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-[#fea619] ring-2 ring-white animate-pulse" />
-                            </div>
-                            <div>
-                              <h3 className="font-black text-[#1c1c19] text-sm">{app.name}</h3>
-                              <div className="text-[11px] text-[#707974] flex items-center gap-1 mt-0.5">
-                                <span className="material-symbols-outlined text-[12px] text-[#003527]">location_on</span>
-                                {app.city}
+                {/* Professional Worker Fleet Roster Table: Fits page, single header row, no horizontal slide */}
+                <div className="w-full rounded-2xl border border-[#ebe8e3] bg-white overflow-hidden mt-3 shadow-2xs">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-[#f6f3ee] border-b border-[#ebe8e3] text-[10px] font-bold uppercase tracking-wider text-[#707974]">
+                        <th className="py-2.5 px-4 font-bold">Technician</th>
+                        <th className="py-2.5 px-3 font-bold">Status & Zone</th>
+                        <th className="py-2.5 px-3 font-bold text-right">This Week</th>
+                        <th className="py-2.5 px-3 font-bold text-right">This Month</th>
+                        <th className="py-2.5 px-3 font-bold text-center">Rating</th>
+                        <th className="py-2.5 px-3 font-bold text-right">Overall Lifetime</th>
+                        <th className="py-2.5 px-4 font-bold text-center">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#ebe8e3] text-xs">
+                      {workers.map(w => (
+                        <tr key={w.id} className="hover:bg-[#fcf9f4] transition-colors">
+                          {/* 1. Technician Info & Small Avatar */}
+                          <td className="py-2.5 px-4">
+                            <div className="flex items-center gap-2.5">
+                              <div className="relative shrink-0">
+                                <img
+                                  src={w.avatar}
+                                  alt={w.name}
+                                  className="w-6 h-6 rounded-full object-cover aspect-square border border-[#ebe8e3] shrink-0"
+                                />
+                                <span className="absolute -bottom-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-emerald-500 ring-1 ring-white" />
                               </div>
-                              <div className="text-[10px] text-[#707974] font-mono mt-0.5">{app.id} • {app.applied}</div>
+                              <div className="min-w-0">
+                                <div className="font-bold text-[#1c1c19] text-xs leading-tight whitespace-nowrap">{w.name}</div>
+                                <div className="text-[10px] text-[#707974] whitespace-nowrap">{w.role}</div>
+                              </div>
                             </div>
-                          </div>
-                          <span className="px-2 py-0.5 rounded-full bg-[#fea619]/20 text-[#855300] text-[10px] font-bold shrink-0 border border-[#fea619]/30">
-                            Worker KYC
-                          </span>
-                        </div>
+                          </td>
 
-                        <div className="flex flex-wrap gap-1.5">
-                          <span className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#003527]/10 text-[#003527] text-[11px] font-bold">
-                            <span className="material-symbols-outlined text-[12px]">pest_control</span>
-                            {app.specialization}
-                          </span>
-                          <span className="flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-[#ebe8e3] text-[#707974] text-[11px] font-semibold">
-                            <span className="material-symbols-outlined text-[12px]">work_history</span>
-                            {app.experience}
-                          </span>
-                          <span className="flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-[#ebe8e3] text-[#707974] text-[11px] font-semibold">
-                            <span className="material-symbols-outlined text-[12px]">two_wheeler</span>
-                            {app.vehicle.split('(')[0]}
-                          </span>
-                        </div>
+                          {/* 2. Status & Zone */}
+                          <td className="py-2.5 px-3">
+                            <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-[10px] font-bold border border-emerald-200 whitespace-nowrap">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                              <span>{w.status.split('·')[0].trim()}</span>
+                              <span className="text-emerald-400">•</span>
+                              <span className="text-[#707974] font-normal">{w.location}</span>
+                            </div>
+                          </td>
 
-                        <div className="p-3 rounded-xl bg-white border border-[#ebe8e3] text-[11px] space-y-1.5 shadow-2xs">
-                          <div className="flex justify-between items-center">
-                            <span className="text-[#707974]">Pest Permit License:</span>
-                            <span className="font-mono font-bold text-[#003527]">{app.pestLicense}</span>
-                          </div>
-                          <div className="flex justify-between items-center">
-                            <span className="text-[#707974]">License Status:</span>
-                            <span className="text-emerald-700 font-bold flex items-center gap-0.5">
-                              <span className="material-symbols-outlined text-[13px]">verified</span>
-                              {app.licenseStatus}
+                          {/* 3. This Week */}
+                          <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                            <span className="font-bold text-[#003527]">{w.weeklyEarned}</span>
+                            <span className="text-[10px] text-[#707974] ml-1">({w.weeklyJobs})</span>
+                          </td>
+
+                          {/* 4. This Month */}
+                          <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                            <span className="font-bold text-[#003527]">{w.monthlyEarned}</span>
+                            <span className="text-[10px] text-[#707974] ml-1">({w.monthlyJobs})</span>
+                          </td>
+
+                          {/* 5. Rating */}
+                          <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                            <span className="inline-flex items-center gap-0.5 font-bold text-[#855300]">
+                              {w.rating} <span className="text-[#fea619] text-[10px]">★</span>
+                            </span>
+                            <span className="text-[10px] text-[#707974] ml-1">({w.reviews})</span>
+                          </td>
+
+                          {/* 6. Overall Lifetime */}
+                          <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                            <span className="font-bold text-[#003527]">{w.overallEarned}</span>
+                            <span className="text-[10px] text-[#707974] ml-1">({w.totalJobs} jobs)</span>
+                          </td>
+
+                          {/* 7. Action (Phone Call) */}
+                          <td className="py-2.5 px-4 text-center whitespace-nowrap">
+                            <a
+                              href={`tel:${w.phone}`}
+                              onClick={() => showToast(`Dialing ${w.name} (${w.phone})...`, 'info')}
+                              className="inline-flex p-1 rounded-md bg-[#f6f3ee] hover:bg-[#003527] hover:text-white border border-[#ebe8e3] text-[#003527] transition-all cursor-pointer shadow-2xs"
+                              title={`Call ${w.name}`}
+                            >
+                              <span className="material-symbols-outlined text-[14px]">call</span>
+                            </a>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+
+              {/* BOTTOM: Worker Module KYC Approvals */}
+              <section className="rounded-3xl border border-[#ebe8e3] bg-white p-6 flex flex-col shadow-xs">
+                <SectionHeader
+                  icon="how_to_reg"
+                  title="Worker Module KYC Approvals & Registration Queue"
+                  subtitle="Direct applications submitted by field technicians via the Worker Mobile Module. Inspect CIB&RC permits and approve to grant live dispatch rights."
+                  badge={`${workerApplications.length} Awaiting Verification`}
+                />
+
+                {workerApplications.length === 0 ? (
+                  <div className="p-10 rounded-2xl bg-[#fcf9f4] border border-dashed border-[#ebe8e3] text-center flex flex-col items-center justify-center gap-2">
+                    <span className="material-symbols-outlined text-[#003527] text-[44px]">task_alt</span>
+                    <h3 className="font-bold text-[#003527] text-base">All Worker Applications Vetted!</h3>
+                    <p className="text-xs text-[#707974] max-w-md">
+                      Zero pending KYC reviews from the worker module. All registered technicians are actively certified and deployed into the field roster.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                    {workerApplications.map(app => (
+                      <div key={app.id} className="rounded-2xl border border-[#ebe8e3] bg-[#fcf9f4] hover:bg-white p-5 flex flex-col justify-between gap-4 transition-all shadow-xs hover:shadow-md hover:border-[#003527]/30">
+                        <div className="flex flex-col gap-3">
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="flex items-center gap-3">
+                              <div className="relative shrink-0">
+                                <img src={app.avatar} alt={app.name} className="w-12 h-12 rounded-2xl object-cover border border-[#ebe8e3]" />
+                                <span className="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-[#fea619] ring-2 ring-white animate-pulse" />
+                              </div>
+                              <div>
+                                <h3 className="font-black text-[#1c1c19] text-sm">{app.name}</h3>
+                                <div className="text-[11px] text-[#707974] flex items-center gap-1 mt-0.5">
+                                  <span className="material-symbols-outlined text-[12px] text-[#003527]">location_on</span>
+                                  {app.city}
+                                </div>
+                                <div className="text-[10px] text-[#707974] font-mono mt-0.5">{app.id} • {app.applied}</div>
+                              </div>
+                            </div>
+                            <span className="px-2 py-0.5 rounded-full bg-[#fea619]/20 text-[#855300] text-[10px] font-bold shrink-0 border border-[#fea619]/30">
+                              Worker KYC
                             </span>
                           </div>
-                          <div className="flex justify-between items-center">
-                            <span className="text-[#707974]">Direct Phone:</span>
-                            <span className="font-mono font-semibold text-[#1c1c19]">{app.phone}</span>
-                          </div>
-                          <div className="flex justify-between items-center">
-                            <span className="text-[#707974]">Aadhaar (Audited):</span>
-                            <span className="font-mono text-[#707974]">{app.aadhaar}</span>
-                          </div>
-                        </div>
-                      </div>
 
-                      <div className="flex flex-col gap-2 pt-2 border-t border-[#ebe8e3]">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedKycDossier(app)}
-                          className="w-full py-1.5 rounded-xl bg-white hover:bg-[#f6f3ee] text-[#003527] font-bold text-xs flex items-center justify-center gap-1 transition-colors cursor-pointer border border-[#ebe8e3] shadow-xs"
-                        >
-                          <span className="material-symbols-outlined text-[15px]">policy</span>
-                          Inspect Full Dossier
-                        </button>
-                        <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap gap-1.5">
+                            <span className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#003527]/10 text-[#003527] text-[11px] font-bold">
+                              <span className="material-symbols-outlined text-[12px]">pest_control</span>
+                              {app.specialization}
+                            </span>
+                            <span className="flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-[#ebe8e3] text-[#707974] text-[11px] font-semibold">
+                              <span className="material-symbols-outlined text-[12px]">work_history</span>
+                              {app.experience}
+                            </span>
+                            <span className="flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-[#ebe8e3] text-[#707974] text-[11px] font-semibold">
+                              <span className="material-symbols-outlined text-[12px]">two_wheeler</span>
+                              {app.vehicle.split('(')[0]}
+                            </span>
+                          </div>
+
+                          <div className="p-3 rounded-xl bg-white border border-[#ebe8e3] text-[11px] space-y-1.5 shadow-2xs">
+                            <div className="flex justify-between items-center">
+                              <span className="text-[#707974]">Pest Permit License:</span>
+                              <span className="font-mono font-bold text-[#003527]">{app.pestLicense}</span>
+                            </div>
+                            <div className="flex justify-between items-center">
+                              <span className="text-[#707974]">License Status:</span>
+                              <span className="text-emerald-700 font-bold flex items-center gap-0.5">
+                                <span className="material-symbols-outlined text-[13px]">verified</span>
+                                {app.licenseStatus}
+                              </span>
+                            </div>
+                            <div className="flex justify-between items-center">
+                              <span className="text-[#707974]">Direct Phone:</span>
+                              <span className="font-mono font-semibold text-[#1c1c19]">{app.phone}</span>
+                            </div>
+                            <div className="flex justify-between items-center">
+                              <span className="text-[#707974]">Aadhaar (Audited):</span>
+                              <span className="font-mono text-[#707974]">{app.aadhaar}</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-col gap-2 pt-2 border-t border-[#ebe8e3]">
                           <button
                             type="button"
-                            onClick={() => handleRejectWorkerKYC(app.id, app.name)}
-                            className="px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 font-bold text-xs flex items-center justify-center gap-1 transition-colors cursor-pointer border border-red-200"
+                            onClick={() => setSelectedKycDossier(app)}
+                            className="w-full py-1.5 rounded-xl bg-white hover:bg-[#f6f3ee] text-[#003527] font-bold text-xs flex items-center justify-center gap-1 transition-colors cursor-pointer border border-[#ebe8e3] shadow-xs"
                           >
-                            <span className="material-symbols-outlined text-[14px]">close</span>
-                            Reject
+                            <span className="material-symbols-outlined text-[15px]">policy</span>
+                            Inspect Full Dossier
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => handleApproveWorkerKYC(app)}
-                            className="flex-1 py-2 rounded-xl bg-[#003527] hover:bg-[#064e3b] text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs transition-all cursor-pointer"
-                          >
-                            <span className="material-symbols-outlined text-[15px]">check_circle</span>
-                            Approve &amp; Deploy
-                          </button>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleRejectWorkerKYC(app.id, app.name)}
+                              className="px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 font-bold text-xs flex items-center justify-center gap-1 transition-colors cursor-pointer border border-red-200"
+                            >
+                              <span className="material-symbols-outlined text-[14px]">close</span>
+                              Reject
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleApproveWorkerKYC(app)}
+                              className="flex-1 py-2 rounded-xl bg-[#003527] hover:bg-[#064e3b] text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs transition-all cursor-pointer"
+                            >
+                              <span className="material-symbols-outlined text-[15px]">check_circle</span>
+                              Approve &amp; Deploy
+                            </button>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </div>
           )}
 
           {/* ═══════════════════════════════════════════════════════════════════════
@@ -857,8 +1094,8 @@ export default function AgencyDashboard({ onLogout }) {
                     { k: 'autoDispatch', label: 'Auto-Dispatch Mode', sub: 'Auto-assign nearest available technician' },
                     { k: 'darkMode', label: 'Dark Mode Theme', sub: 'Switch interface contrast' },
                   ].map(t => (
-                    <div key={t.k} className="flex items-center justify-between py-2.5 border-b border-[#ebe8e3] last:border-0">
-                      <div>
+                    <div key={t.k} className="flex items-center justify-between py-2.5 border-b border-[#ebe8e3] last:border-0 gap-4">
+                      <div className="flex-1 min-w-0">
                         <div className="font-bold text-[#1c1c19] text-xs">{t.label}</div>
                         <div className="text-[10px] text-[#707974]">{t.sub}</div>
                       </div>
@@ -868,7 +1105,7 @@ export default function AgencyDashboard({ onLogout }) {
                           setSettingsState(s => ({ ...s, [t.k]: !s[t.k] }));
                           showToast(`${t.label} ${!settingsState[t.k] ? 'enabled' : 'disabled'}`);
                         }}
-                        className={`relative w-10 h-5 rounded-full transition-colors duration-200 cursor-pointer ${settingsState[t.k] ? 'bg-[#003527]' : 'bg-[#e5e2dd]'}`}
+                        className={`relative w-10 h-5 rounded-full transition-colors duration-200 cursor-pointer shrink-0 ${settingsState[t.k] ? 'bg-[#003527]' : 'bg-[#e5e2dd]'}`}
                       >
                         <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow-sm transition-transform duration-200 ${settingsState[t.k] ? 'translate-x-5' : 'translate-x-0.5'}`} />
                       </button>

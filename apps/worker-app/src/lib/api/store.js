@@ -192,6 +192,7 @@ const initialState = {
     upiId: 'arjun.sharma@okaxis',
     pendingPayout: false,
   },
+  agencyServices: null,
 };
 
 export const useAppStore = create((set, get) => ({
@@ -476,25 +477,30 @@ export const useAppStore = create((set, get) => ({
 
   syncFromRemote: async () => {
     const remote = await fetchRemote();
-    if (!remote || !remote.booking) return;
+    if (!remote) return;
     set((s) => {
-      const statusChanged = remote.booking?.status !== s.booking?.status;
-      return {
-        booking: remote.booking ?? s.booking,
-        workerPosition: remote.workerPosition ?? s.workerPosition,
-        assignedWorker: remote.assignedWorker ?? s.assignedWorker,
-        contactUnlocked: remote.contactUnlocked ?? s.contactUnlocked,
-        incomingJob: remote.incomingJob ?? s.incomingJob,
-        startOtp: remote.startOtp ?? s.startOtp ?? '4829',
-        completionPin: remote.completionPin ?? s.completionPin ?? '7391',
-        workCompletedByWorker: remote.workCompletedByWorker ?? s.workCompletedByWorker,
-        pinVerifiedByWorker: remote.pinVerifiedByWorker ?? s.pinVerifiedByWorker,
-      paymentQrGenerated: remote.paymentQrGenerated ?? Boolean(remote.customerReview),
-        customerPaid: remote.customerPaid ?? s.customerPaid,
-        customerReview: remote.customerReview ?? s.customerReview,
-        liveCustomerLocation: remote.liveCustomerLocation ?? s.liveCustomerLocation,
-        etaSeconds: statusChanged ? (remote.etaSeconds ?? s.etaSeconds) : s.etaSeconds,
-      };
+      const updates = {};
+      if (Array.isArray(remote.agencyServices) && remote.agencyServices.length > 0) {
+        updates.agencyServices = remote.agencyServices;
+      }
+      if (remote.booking) {
+        const statusChanged = remote.booking?.status !== s.booking?.status;
+        updates.booking = remote.booking ?? s.booking;
+        updates.workerPosition = remote.workerPosition ?? s.workerPosition;
+        updates.assignedWorker = remote.assignedWorker ?? s.assignedWorker;
+        updates.contactUnlocked = remote.contactUnlocked ?? s.contactUnlocked;
+        updates.incomingJob = remote.incomingJob ?? s.incomingJob;
+        updates.startOtp = remote.startOtp ?? s.startOtp ?? '4829';
+        updates.completionPin = remote.completionPin ?? s.completionPin ?? '7391';
+        updates.workCompletedByWorker = remote.workCompletedByWorker ?? s.workCompletedByWorker;
+        updates.pinVerifiedByWorker = remote.pinVerifiedByWorker ?? s.pinVerifiedByWorker;
+        updates.paymentQrGenerated = remote.paymentQrGenerated ?? Boolean(remote.customerReview);
+        updates.customerPaid = remote.customerPaid ?? s.customerPaid;
+        updates.customerReview = remote.customerReview ?? s.customerReview;
+        updates.liveCustomerLocation = remote.liveCustomerLocation ?? s.liveCustomerLocation;
+        updates.etaSeconds = statusChanged ? (remote.etaSeconds ?? s.etaSeconds) : s.etaSeconds;
+      }
+      return updates;
     });
   },
 

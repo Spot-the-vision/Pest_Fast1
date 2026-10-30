@@ -174,6 +174,7 @@ const initialState = {
   customerReview: null,
   etaSeconds: 20,
   liveCustomerLocation: { lat: 12.9250, lng: 77.5938 }, // Jayanagar 4th Block
+  agencyServices: PEST_TYPES,
 };
 
 export const useAppStore = create((set, get) => ({
@@ -468,23 +469,30 @@ export const useAppStore = create((set, get) => ({
 
   syncFromRemote: async () => {
     const remote = await fetchRemote();
-    if (!remote || !remote.booking) return;
-    set((s) => ({
-      booking: remote.booking ?? s.booking,
-      workerPosition: remote.workerPosition ?? s.workerPosition,
-      assignedWorker: remote.assignedWorker ?? s.assignedWorker,
-      contactUnlocked: remote.contactUnlocked ?? s.contactUnlocked,
-      incomingJob: remote.incomingJob ?? s.incomingJob,
-      startOtp: remote.startOtp ?? s.startOtp,
-      completionPin: remote.completionPin ?? s.completionPin ?? '7391',
-      workCompletedByWorker: remote.workCompletedByWorker ?? s.workCompletedByWorker,
-        pinVerifiedByWorker: remote.pinVerifiedByWorker ?? s.pinVerifiedByWorker,
-      paymentQrGenerated: remote.paymentQrGenerated ?? s.paymentQrGenerated,
-      customerPaid: remote.customerPaid ?? s.customerPaid,
-      customerReview: remote.customerReview ?? s.customerReview,
-      etaSeconds: remote.etaSeconds ?? s.etaSeconds,
-      liveCustomerLocation: remote.liveCustomerLocation ?? s.liveCustomerLocation,
-    }));
+    if (!remote) return;
+    set((s) => {
+      const updates = {};
+      if (Array.isArray(remote.agencyServices) && remote.agencyServices.length > 0) {
+        updates.agencyServices = remote.agencyServices;
+      }
+      if (remote.booking) {
+        updates.booking = remote.booking;
+        updates.workerPosition = remote.workerPosition ?? s.workerPosition;
+        updates.assignedWorker = remote.assignedWorker ?? s.assignedWorker;
+        updates.contactUnlocked = remote.contactUnlocked ?? s.contactUnlocked;
+        updates.incomingJob = remote.incomingJob ?? s.incomingJob;
+        updates.startOtp = remote.startOtp ?? s.startOtp;
+        updates.completionPin = remote.completionPin ?? s.completionPin ?? '7391';
+        updates.workCompletedByWorker = remote.workCompletedByWorker ?? s.workCompletedByWorker;
+        updates.pinVerifiedByWorker = remote.pinVerifiedByWorker ?? s.pinVerifiedByWorker;
+        updates.paymentQrGenerated = remote.paymentQrGenerated ?? s.paymentQrGenerated;
+        updates.customerPaid = remote.customerPaid ?? s.customerPaid;
+        updates.customerReview = remote.customerReview ?? s.customerReview;
+        updates.etaSeconds = remote.etaSeconds ?? s.etaSeconds;
+        updates.liveCustomerLocation = remote.liveCustomerLocation ?? s.liveCustomerLocation;
+      }
+      return updates;
+    });
   },
 
   canCancel: () => {

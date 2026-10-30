@@ -19,8 +19,8 @@ export function SystemConfigModal({ open, onClose, showToast }) {
   };
 
   const Toggle = ({ label, sub, k }) => (
-    <div className="flex items-center justify-between py-3 border-b border-[#ebe8e3] last:border-0">
-      <div>
+    <div className="flex items-center justify-between py-3 border-b border-[#ebe8e3] last:border-0 gap-4">
+      <div className="flex-1 min-w-0">
         <div className="font-bold text-[#1c1c19] text-xs sm:text-sm">{label}</div>
         {sub && <div className="text-[11px] text-[#707974] mt-0.5">{sub}</div>}
       </div>
