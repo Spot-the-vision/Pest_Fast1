@@ -8,6 +8,7 @@
 ---
 
 ## 2. Recent Decisions in Flight
+- **Merged Upstream Changes (origin/ajithchandra):** Merged commits `9b25c42` and `5509c0c` into local `backend` branch, bringing in dynamic agency rates & offers management (`ServicesManagement.jsx`), admin rates audit (`AdminServicesAuditTab.jsx`), custom services & active promotional discount pricing calculations (`pricing.js`), and ants eradication service.
 - **Unified Single-Port Enforcement:** Removed legacy `--multi` multi-port spawning code from `dev.mjs` and cleaned `package.json`. Single dynamic port hosts all 4 portals seamlessly via path routing.
 - **Folder Selection Resolution:** Confirmed `Pest_Fast1-main` is the latest and most complete codebase compared to `Pest_Portal` (which was an older mirror from refactor task REF-09 lacking `.git` and subsequent UI/build updates).
 - **Strict JavaScript Preservation:** Maintained zero TypeScript and zero raw HTML across all apps and shared packages.
@@ -24,6 +25,6 @@
 ---
 
 ## 4. Next Logical Steps
-1. **Continuous Verification:** Run Vitest unit tests (`npm --prefix apps/customer-app test`) and flow checks (`node test_ui_and_flow.cjs`).
+1. **Continuous Verification:** Run Vitest unit tests (`npx vitest run`) and build checks (`npm run build`).
 2. **Capacitor Mobile Packaging:** Evaluate wrapping `apps/customer-app` and `apps/worker-app` into native Android APKs via Capacitor.
 3. **Backend Transition Planning:** As outlined in `docs/Implementation.md`, prepare for swapping local mock state (`.pest-free-live-state.json`) with the production NestJS + PostgreSQL / PostGIS backend in `apps/api`.

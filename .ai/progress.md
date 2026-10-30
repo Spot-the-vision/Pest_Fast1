@@ -16,15 +16,17 @@
   - Interactive worker arrival OTP keypad with sound effects.
   - Mandatory customer review gate blocking completion PIN disclosure.
   - Automated UPI dynamic QR code generation for on-the-spot settlements.
-- [x] **Multi-App Dev Runner:**
-  - `node dev.mjs all` boots all 4 apps concurrently on ports 3000, 5174, 5175, 5176.
-  - Support for starting individual apps (`node dev.mjs customer`, etc.).
-- [x] **Production Builds:**
-  - `dist/` directories generated and verified for all 4 apps via `npm run build`.
-- [x] **Unified Single-Port Platform Host:**
-  - All 4 portals (`/customer`, `/technician`, `/agency`, `/admin`) + `/api/state` served from a single dynamic port.
+- [x] **Multi-App Dev Runner & Single-Port Platform:**
+  - Single dynamic port runner (`dev.mjs`) hosting all 4 portals (`/customer`, `/technician`, `/agency`, `/admin`) + `/api/state`.
   - Zero CORS overhead, instant client-side switching, and dynamic collision avoidance.
   - Removed legacy multi-port mode (`--multi` and ports 5174/5175/5176) to guarantee single-port execution.
+- [x] **Agency Rates & Promotional Offers Management:**
+  - Dynamic services management tab in Agency Dashboard (`ServicesManagement.jsx`).
+  - Audit tab in Admin Dashboard (`AdminServicesAuditTab.jsx`).
+  - Active promotional offer discount calculations in `@pest-free/shared-utils/pricing.js`.
+  - Ant eradication service and custom services state synchronization.
+- [x] **Production Builds:**
+  - Turborepo parallel builds verified across all 4 apps via `npm run build`.
 
 ---
 
@@ -61,7 +63,7 @@
    - *Fix:* Reset state via POST to `http://localhost:<PORT>/api/state/reset` or delete `.pest-free-live-state.json`.
 3. **Pure JS Constraint:**
    - *Gotcha:* Never create `.ts` or `.tsx` files. Vitest is configured for pure JavaScript module resolution.
-5. **Turbo 2.0 Config Migration:**
+4. **Turbo 2.0 Config Migration:**
    - *Gotcha:* Turbo 2.0 requires `"tasks"` key instead of deprecated `"pipeline"` in `turbo.json`.
-6. **PNPM Workspace Resolution on Fresh Clones:**
+5. **PNPM Workspace Resolution on Fresh Clones:**
    - *Gotcha:* Ensure `.npmrc` has `link-workspace-packages=true` and `prefer-workspace-packages=true` so local `@pest-free/*` packages link properly.
