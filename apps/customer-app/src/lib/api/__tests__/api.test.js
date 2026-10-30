@@ -22,7 +22,11 @@ describe('calculatePrice', () => {
   });
 
   it('treat_on_arrival: base x size x plan + 18% GST', () => {
-    const pestBase = PEST_TYPES.find(p => p.id === 'cockroaches').basePrice;
+    const pest = PEST_TYPES.find(p => p.id === 'cockroaches');
+    const offerDiscount = pest.hasActiveOffer && pest.offerDiscountPercent > 0
+      ? Math.round(pest.basePrice * (pest.offerDiscountPercent / 100))
+      : 0;
+    const pestBase = pest.basePrice - offerDiscount;
     const sizeMul  = PROPERTY_SIZES.find(s => s.id === '1bhk').multiplier;
     const planMul  = TREATMENT_PLANS.find(p => p.id === 'standard').multiplier;
     const afterPlan = pestBase * sizeMul * planMul;
