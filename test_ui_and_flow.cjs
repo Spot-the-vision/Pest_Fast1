@@ -57,7 +57,7 @@ async function run() {
   console.log('✓ Booking placed!');
 
   // 4. Test Worker App
-  const workerBase = await fetch('http://localhost:5176').then(() => 'http://localhost:5176').catch(() => 'http://localhost:3000/technician');
+  const workerBase = 'http://localhost:3000/technician';
   console.log(`Connecting to worker at: ${workerBase}`);
   await workerPage.goto(workerBase);
   await workerPage.waitForTimeout(1000);

@@ -6,10 +6,30 @@ import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const localVite = path.resolve(__dirname, 'node_modules', 'vite', 'bin', 'vite.js');
-const rootVite = path.resolve(__dirname, '..', '..', 'node_modules', 'vite', 'bin', 'vite.js');
-const hasLocalVite = fs.existsSync(localVite);
-const hasRootVite = fs.existsSync(rootVite);
+function findViteBin() {
+  const candidates = [
+    path.resolve(__dirname, 'node_modules', 'vite', 'bin', 'vite.js'),
+    path.resolve(__dirname, 'node_modules', '.pnpm', 'vite@8.3.5', 'node_modules', 'vite', 'bin', 'vite.js'),
+    path.resolve(__dirname, '..', '..', 'node_modules', 'vite', 'bin', 'vite.js'),
+  ];
+  for (const c of candidates) {
+    if (fs.existsSync(c)) return c;
+  }
+  const pnpmDir = path.resolve(__dirname, 'node_modules', '.pnpm');
+  if (fs.existsSync(pnpmDir)) {
+    try {
+      const entries = fs.readdirSync(pnpmDir);
+      const viteEntry = entries.find(e => e.startsWith('vite@'));
+      if (viteEntry) {
+        const p = path.resolve(pnpmDir, viteEntry, 'node_modules', 'vite', 'bin', 'vite.js');
+        if (fs.existsSync(p)) return p;
+      }
+    } catch (_) {}
+  }
+  return null;
+}
+
+const viteBin = findViteBin();
 
 // Check if a port is available
 function isPortAvailable(port) {
@@ -45,14 +65,8 @@ function spawnViteApp(appDir, port, name, apiUrl) {
   };
 
   let child;
-  if (hasLocalVite) {
-    child = spawn(process.execPath, [localVite, '--port', String(port), '--strictPort', 'false'], {
-      cwd: appDir,
-      stdio: 'inherit',
-      env
-    });
-  } else if (hasRootVite) {
-    child = spawn(process.execPath, [rootVite, '--port', String(port), '--strictPort', 'false'], {
+  if (viteBin) {
+    child = spawn(process.execPath, [viteBin, '--port', String(port), '--strictPort', 'false'], {
       cwd: appDir,
       stdio: 'inherit',
       env
@@ -74,7 +88,7 @@ function spawnViteApp(appDir, port, name, apiUrl) {
 }
 
 async function main() {
-  // Enforce Unified Single-Port Host (All 4 dashboards accessible via single port + URL paths)
+  // Enforce Unified Single-Port Host (All 4 dashboards accessible via single dynamic port + URL paths)
   const dynamicPort = await findAvailablePort(requestedPort);
   if (dynamicPort !== requestedPort) {
     console.log(`\x1b[33m[Notice]\x1b[0m Port ${requestedPort} is occupied. Dynamically allocated port ${dynamicPort}`);
@@ -106,4 +120,3 @@ main().catch((err) => {
   console.error('Failed to initialize development runner:', err);
   process.exit(1);
 });
-

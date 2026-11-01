@@ -1,11 +1,11 @@
 /**
  * Universal Easy HiCare Real-Time State Client
- * Manages atomic cross-port synchronization against `/api/state`.
+ * Manages atomic synchronization against `/api/state`.
  */
 
 export const DEFAULT_API_URL =
   (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_URL) ||
-  (typeof window !== 'undefined' && window.location.port === '3000'
+  (typeof window !== 'undefined'
     ? ''
     : 'http://localhost:3000');
 
