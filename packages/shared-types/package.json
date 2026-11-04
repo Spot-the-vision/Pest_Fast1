@@ -1,7 +1,11 @@
-{"name": "@pest-free/shared-types",
+{
+  "name": "@pest-free/shared-types",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "main": "index.js",
-  "module": "index.js"
+  "module": "index.js",
+  "dependencies": {
+    "zod": "^4.6.5"
+  }
 }

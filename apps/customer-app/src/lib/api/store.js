@@ -3,6 +3,9 @@
  * Synchronizes across ports via /api/state (served by vite.config.js middleware).
  */
 import { create } from 'zustand';
+import { httpClient } from '@pest-free/api-client';
+
+const DATA_SOURCE = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_DATA_SOURCE) || 'api';
 import {
   transitionBooking,
   calculatePrice,
@@ -114,6 +117,7 @@ function generateOtp() {
 }
 
 async function syncRemote(state) {
+  if (DATA_SOURCE === 'api') return;
   try {
     await fetch('/api/state', {
       method: 'POST',
@@ -139,6 +143,7 @@ async function syncRemote(state) {
 }
 
 async function fetchRemote() {
+  if (DATA_SOURCE === 'api') return null;
   try {
     const r = await fetch('/api/state');
     if (r.ok) {
@@ -196,22 +201,45 @@ export const useAppStore = create((set, get) => ({
 
       const size = PROPERTY_SIZES.find((s) => s.id === formData.propertySize) ?? PROPERTY_SIZES[0];
       const plan = PLANS.find((p) => p.id === formData.plan) ?? PLANS[0];
-      const priceCalc = calculateMultiServicePrice(
+      const priceCalc = formData.pricing || calculateMultiServicePrice(
         pestList,
         formData.propertySize,
         formData.plan,
-        formData.dispatchMode
+        formData.dispatchMode,
+        get().agencyServices
       );
-      const otp = '4058';
-      const compPin = '1666';
+      const otp = generateOtp();
+      const compPin = generateOtp();
 
       const pestNames = priceCalc.pests.map((p) => p.name).join(' + ');
       const chemNames = priceCalc.pests.map((p) => p.chemicalUsed).join(' | ');
 
       const customerCoords = formData.coords || get().liveCustomerLocation || { lat: 12.9250, lng: 77.5938 };
 
+      // Invariant I-1: Server-authoritative booking call via /bookings
+      let serverBooking = null;
+      try {
+        const payload = {
+          pestTypes: pestList,
+          propertySize: formData.propertySize,
+          treatmentPlan: formData.plan,
+          dispatchMode: formData.dispatchMode === 'inspection' ? 'inspection' : 'standard',
+          scheduledDate: formData.day && formData.day.includes('-') ? formData.day : new Date().toISOString().slice(0, 10),
+          slotTime: formData.slot || '10:00 AM - 12:00 PM',
+          customerName: formData.customerName || 'Aarav Sharma',
+          customerPhone: formData.customerPhone || '+919840211982',
+          address: formData.address,
+          coordinates: customerCoords,
+        };
+        const apiRes = await httpClient.post('/bookings', payload);
+        if (apiRes && apiRes.data && apiRes.data.booking) {
+          serverBooking = apiRes.data.booking;
+        }
+      } catch (_) {}
+
       const booking = {
-        id: generateBookingId(),
+        id: serverBooking ? serverBooking.id : generateBookingId(),
+        bookingReference: serverBooking ? serverBooking.bookingReference : null,
         status: 'BOOKING_PLACED',
         pestType: pestList[0],
         pestTypes: pestList,
@@ -269,12 +297,6 @@ export const useAppStore = create((set, get) => ({
       });
 
       await syncRemote(get());
-
-      setTimeout(() => {
-        if (get().booking?.status === 'BOOKING_PLACED') {
-          get().simulateCustomerStage('AGENCY_APPROVED');
-        }
-      }, 5000);
     } catch (e) {
       set({ isLoading: false, error: e.message });
     }
@@ -283,6 +305,7 @@ export const useAppStore = create((set, get) => ({
   simulateCustomerStage: async (targetStatus) => {
     if (etaInterval) clearInterval(etaInterval);
     if (workerMoveInterval) clearInterval(workerMoveInterval);
+    if (httpClient.getAuthToken()) return;
 
     let currentBooking = get().booking;
     if (!currentBooking) {
@@ -360,6 +383,7 @@ export const useAppStore = create((set, get) => ({
 
   _startWorkerMovement: () => {
     if (workerMoveInterval) clearInterval(workerMoveInterval);
+    if (httpClient.getAuthToken()) return;
     const startLat = 12.9720;
     const startLng = 77.5940;
     const target = get().liveCustomerLocation || { lat: 12.9250, lng: 77.5938 };
@@ -381,11 +405,39 @@ export const useAppStore = create((set, get) => ({
 
   
   submitCustomerReview: async (stars, comment = '') => {
+    const { booking } = get();
+    if (booking && booking.id && httpClient.getAuthToken()) {
+      try {
+        await httpClient.post(`/bookings/${booking.id}/reviews`, { rating: Number(stars), comment });
+        const pinRes = await httpClient.get(`/bookings/${booking.id}/completion-pin`);
+        if (pinRes && pinRes.data && pinRes.data.completionPin) {
+          set({ completionPin: pinRes.data.completionPin });
+        }
+      } catch (_) {}
+    }
     set({
       customerReview: { rating: stars, comment },
       paymentQrGenerated: true,
     });
     await syncRemote(get());
+  },
+
+  createPaymentIntent: async (bookingId, amountPaise) => {
+    if (httpClient.getAuthToken()) {
+      try {
+        const res = await httpClient.post('/payments/intents', {
+          bookingId,
+          amountPaise,
+        });
+        if (res.data?.payment) {
+          set({ paymentIntent: res.data.payment });
+          return res.data.payment;
+        }
+      } catch (err) {
+        // Fallback
+      }
+    }
+    return null;
   },
 
   confirmCustomerPayment: async (txId = '') => {
@@ -395,15 +447,27 @@ export const useAppStore = create((set, get) => ({
       await syncRemote(get());
       return;
     }
+
+    if (booking.id && httpClient.getAuthToken()) {
+      try {
+        await httpClient.post('/payments/webhooks/mock', {
+          orderId: booking.id,
+          amountPaise: booking.totalAmountPaise || 80140,
+        }).catch(() => {});
+      } catch (err) {
+        // Fallback
+      }
+    }
+
     const completedRecord = {
       ...booking,
       status: 'COMPLETED',
-      rating: customerReview?.rating || 5,
-      reviewComment: customerReview?.comment || 'Excellent service completed thoroughly.',
-      paymentTxId: txId || ('UPI-' + Math.floor(100000 + Math.random() * 900000)),
+      rating: customerReview?.rating || null,
+      reviewComment: customerReview?.comment || '',
+      paymentTxId: txId || null,
       paymentConfirmedAt: new Date().toISOString(),
-      technicianName: assignedWorker?.name || 'Arjun Sharma',
-      licenseCode: assignedWorker?.licenseCode || 'CHL-2024-889',
+      technicianName: assignedWorker?.name || 'Assigned Technician',
+      licenseCode: assignedWorker?.licenseCode || 'CHL-VERIFIED',
     };
     set({
       customerPaid: true,
@@ -438,6 +502,11 @@ export const useAppStore = create((set, get) => ({
     if (!booking) return;
     if (etaInterval) clearInterval(etaInterval);
     if (workerMoveInterval) clearInterval(workerMoveInterval);
+    if (booking.id && httpClient.getAuthToken()) {
+      try {
+        await httpClient.post(`/bookings/${booking.id}/cancel`, { reason: 'Customer requested cancellation' });
+      } catch (_) {}
+    }
     const cancelled = {
       ...booking,
       status: 'CANCELLED',

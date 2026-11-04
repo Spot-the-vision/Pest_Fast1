@@ -5,7 +5,7 @@ Owner: **Person C** (sole owner of backend, DB, and contracts). Read the root
 
 ## What this app is
 
-NestJS/TypeScript backend for Pest Free. Responsibilities:
+NestJS / Modern JavaScript (ESM) backend for Easy HiCare. Responsibilities:
 
 - Auth (separate role spaces: customer, worker, agency owner, internal admin — do not
   share session/token shape across roles).

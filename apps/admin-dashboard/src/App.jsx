@@ -14,6 +14,7 @@ import {
   PostGisModal,
   AgencyJobsModal
 } from './components/modals/AdminModals';
+import { httpClient } from '@pest-free/api-client';
 import './index.css';
 
 // ─── Toast ──────────────────────────────────────────────────────────────────
@@ -32,7 +33,13 @@ function Toast({ message, onClose }) {
 
 // ─── Main Admin Application ──────────────────────────────────────────────────
 export default function App() {
-  const [isAuthenticated, setIsAuthenticated] = useState(true);
+  const isDemo = Boolean(typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.DEV && import.meta.env.VITE_DEMO_MODE === 'true');
+  const [isAuthenticated, setIsAuthenticated] = useState(isDemo);
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [loginTotp, setLoginTotp] = useState('');
+  const [loginError, setLoginError] = useState('');
+  const [adminLoggingIn, setAdminLoggingIn] = useState(false);
   const [activeTab, setActiveTab] = useState('telemetry');
   const [toastMessage, setToastMessage] = useState(null);
   const [selectedDossier, setSelectedDossier] = useState(null);
@@ -143,7 +150,45 @@ export default function App() {
   if (!isAuthenticated) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-[#fcf9f4] p-4">
-        <form onSubmit={e => { e.preventDefault(); setIsAuthenticated(true); }} className="bg-[#ffffff] border border-[#ebe8e3] p-8 rounded-3xl shadow-xl w-full max-w-sm flex flex-col gap-5">
+        <form onSubmit={async (e) => {
+          e.preventDefault();
+          setLoginError('');
+          const cleanEmail = loginEmail.trim();
+          const cleanPassword = loginPassword.trim();
+          const cleanTotp = loginTotp.trim();
+
+          if (!cleanEmail || !cleanPassword) {
+            setLoginError('Please enter root admin email and password.');
+            return;
+          }
+
+          setAdminLoggingIn(true);
+          try {
+            const res = await httpClient.post('/auth/admin/login', {
+              email: cleanEmail,
+              password: cleanPassword,
+              totp: cleanTotp,
+            });
+            if (res && res.data && (res.data.token || res.data.accessToken)) {
+              httpClient.setAuthToken(res.data.token || res.data.accessToken);
+              setIsAuthenticated(true);
+              return;
+            }
+          } catch (apiErr) {
+            if (isDemo && apiErr.code === 'NETWORK_ERROR') {
+              setIsAuthenticated(true);
+              return;
+            }
+            setLoginError(apiErr.message || 'Super-Admin authentication failed. Please verify credentials.');
+          } finally {
+            setAdminLoggingIn(false);
+          }
+        }} className="bg-[#ffffff] border border-[#ebe8e3] p-8 rounded-3xl shadow-xl w-full max-w-sm flex flex-col gap-4">
+          {loginError && (
+            <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl font-medium">
+              {loginError}
+            </div>
+          )}
           <div className="flex items-center gap-3">
             <img
               src={easyHiCareLogo}
@@ -161,15 +206,57 @@ export default function App() {
           </div>
           <div className="flex flex-col gap-1.5">
             <label className="text-[12px] font-bold text-[#707974]">Root Admin Email</label>
-            <input defaultValue="admin@pestfast.com" type="email" className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#ebe8e3] bg-[#fcf9f4] focus:outline-none focus:ring-2 focus:ring-[#003527]/30" />
+            <input 
+              value={loginEmail}
+              onChange={e => setLoginEmail(e.target.value)}
+              placeholder="admin@easyhicare.com"
+              type="email" 
+              required
+              className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#ebe8e3] bg-[#fcf9f4] focus:outline-none focus:ring-2 focus:ring-[#003527]/30" 
+            />
           </div>
           <div className="flex flex-col gap-1.5">
             <label className="text-[12px] font-bold text-[#707974]">Password</label>
-            <input defaultValue="••••••••" type="password" className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#ebe8e3] bg-[#fcf9f4] focus:outline-none focus:ring-2 focus:ring-[#003527]/30" />
+            <input 
+              value={loginPassword}
+              onChange={e => setLoginPassword(e.target.value)}
+              placeholder="••••••••"
+              type="password" 
+              required
+              className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#ebe8e3] bg-[#fcf9f4] focus:outline-none focus:ring-2 focus:ring-[#003527]/30" 
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <div className="flex justify-between items-center">
+              <label className="text-[12px] font-bold text-[#707974]">MFA / TOTP Security Key</label>
+              <span className="text-[10px] text-[#707974] bg-[#fbf7ee] px-1.5 py-0.5 rounded border border-[#ebe8e3]">6 Digits</span>
+            </div>
+            <input 
+              value={loginTotp}
+              onChange={e => setLoginTotp(e.target.value)}
+              placeholder="123456"
+              type="text" 
+              maxLength={6}
+              className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#ebe8e3] bg-[#fcf9f4] focus:outline-none focus:ring-2 focus:ring-[#003527]/30 text-center font-mono tracking-widest" 
+            />
           </div>
           <button type="submit" className="w-full py-3 bg-[#003527] text-white rounded-xl font-bold text-sm uppercase tracking-wider hover:bg-[#064e3b] transition-all shadow-xs cursor-pointer">
-            Access Core Console
+            {adminLoggingIn ? 'Authenticating Kernel...' : 'Sign In to Super-Admin Kernel'}
           </button>
+          {isDemo && (
+            <button
+              type="button"
+              onClick={() => {
+                setLoginEmail('admin@easyhicare.com');
+                setLoginPassword('adminpassword');
+                setLoginTotp('123456');
+                setLoginError('');
+              }}
+              className="w-full py-2 bg-[#fcf9f4] border border-[#ebe8e3] text-[#707974] rounded-xl text-xs font-semibold hover:bg-[#f0ede9] transition-all cursor-pointer"
+            >
+              Auto-Fill Demo Root (Dev Only)
+            </button>
+          )}
         </form>
       </div>
     );
@@ -181,7 +268,7 @@ export default function App() {
 
       {/* ── Modals for Management & Core ── */}
       <SystemConfigModal open={activeModal === 'settings'} onClose={() => setActiveModal(null)} showToast={showToast} />
-      <AdminProfileModal open={activeModal === 'profile'} onClose={() => setActiveModal(null)} showToast={showToast} onLogout={() => setIsAuthenticated(false)} />
+      <AdminProfileModal open={activeModal === 'profile'} onClose={() => setActiveModal(null)} showToast={showToast} onLogout={() => { httpClient.setAuthToken(null); setIsAuthenticated(false); }} />
       <HubsModal open={activeModal === 'agencies'} onClose={() => setActiveModal(null)} showToast={showToast} />
       <PiiVaultModal open={activeModal === 'vault'} onClose={() => setActiveModal(null)} showToast={showToast} />
       <StreamsModal open={activeModal === 'socket'} onClose={() => setActiveModal(null)} showToast={showToast} />

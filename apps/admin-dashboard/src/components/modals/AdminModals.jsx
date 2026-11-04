@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { httpClient } from '@pest-free/api-client';
 
 // ─── System Configuration Modal ──────────────────────────────────────────────
 export function SystemConfigModal({ open, onClose, showToast }) {
@@ -13,9 +14,46 @@ export function SystemConfigModal({ open, onClose, showToast }) {
 
   if (!open) return null;
 
-  const toggle = (key) => {
-    setVals(v => ({ ...v, [key]: !v[key] }));
-    showToast(`${key.replace(/([A-Z])/g, ' $1')} ${!vals[key] ? 'enabled' : 'disabled'}`);
+  const KEY_MAP = {
+    geoLock: 'geo_lock_enabled',
+    autoDispatch: 'auto_dispatch',
+    webhooks: 'webhooks_enabled',
+    fraudDetect: 'fraud_detection',
+    maintenanceMode: 'maintenance_mode',
+    betaFeatures: 'beta_features',
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    if (httpClient.getAuthToken()) {
+      httpClient.get('/admin/config').then(res => {
+        if (res.data?.config && Array.isArray(res.data.config)) {
+          const loaded = {};
+          for (const item of res.data.config) {
+            for (const [k, sKey] of Object.entries(KEY_MAP)) {
+              if (sKey === item.key) loaded[k] = item.value;
+            }
+          }
+          setVals(v => ({ ...v, ...loaded }));
+        }
+      }).catch(() => {});
+    }
+  }, [open]);
+
+  const toggle = async (key) => {
+    const nextVal = !vals[key];
+    setVals(v => ({ ...v, [key]: nextVal }));
+    const serverKey = KEY_MAP[key] || key;
+    if (httpClient.getAuthToken()) {
+      try {
+        await httpClient.patch('/admin/config', { key: serverKey, value: nextVal });
+      } catch (err) {
+        setVals(v => ({ ...v, [key]: !nextVal }));
+        if (showToast) showToast(err.message || 'Failed to update config', 'error');
+        return;
+      }
+    }
+    if (showToast) showToast(`${key.replace(/([A-Z])/g, ' $1')} ${nextVal ? 'enabled' : 'disabled'}`);
   };
 
   const Toggle = ({ label, sub, k }) => (
@@ -392,9 +430,9 @@ export function PiiVaultModal({ open, onClose, showToast }) {
       person: 'Elena Rostova',
       role: 'Lead Field Technician',
       aadhaarMasked: '•••• •••• 8841',
-      aadhaarPlain: '5829 4819 8841',
+      aadhaarPlain: 'XXXX XXXX 8841 (Masked)',
       phoneMasked: '+91 98••• ••239',
-      phonePlain: '+91 98450 18239',
+      phonePlain: '+91 90000 00000 (Proxy)',
       reason: 'Job Site Dispatch #JOB-9021',
       releasedAt: '14:20 IST'
     },
@@ -403,9 +441,9 @@ export function PiiVaultModal({ open, onClose, showToast }) {
       person: 'Rajesh Kumar',
       role: 'Commercial Lead Specialist',
       aadhaarMasked: '•••• •••• 1204',
-      aadhaarPlain: '7412 9931 1204',
+      aadhaarPlain: 'XXXX XXXX 1204 (Masked)',
       phoneMasked: '+91 99••• ••811',
-      phonePlain: '+91 99801 23811',
+      phonePlain: '+91 90000 00000 (Proxy)',
       reason: 'Biocide Chemical Requisition',
       releasedAt: '12:05 IST'
     },
@@ -414,9 +452,9 @@ export function PiiVaultModal({ open, onClose, showToast }) {
       person: 'David K. Chen',
       role: 'Residential Customer',
       aadhaarMasked: '•••• •••• 9920',
-      aadhaarPlain: '9120 3341 9920',
+      aadhaarPlain: 'XXXX XXXX 9920 (Masked)',
       phoneMasked: '+91 98••• ••102',
-      phonePlain: '+91 98450 11102',
+      phonePlain: '+91 90000 00000 (Proxy)',
       reason: 'Emergency Keybox Access Code',
       releasedAt: '11:42 IST'
     }
@@ -478,9 +516,39 @@ export function PiiVaultModal({ open, onClose, showToast }) {
           </div>
           <button
             type="button"
-            onClick={() => {
-              setDecrypted(!decrypted);
-              showToast(!decrypted ? '🔓 Audited decryption unlocked for Level-3 Root Admin' : '🔒 PII re-masked with AES-256');
+            onClick={async () => {
+              if (decrypted) {
+                setDecrypted(false);
+                if (showToast) showToast('🔒 PII re-masked with AES-256');
+                return;
+              }
+              const reason = window.prompt('Enter mandatory compliance audit reason (minimum 5 chars):', 'DPDP Act audit compliance inspection');
+              if (!reason || reason.trim().length < 5) {
+                if (showToast) showToast('Audit reason of at least 5 characters is mandatory for PII decryption', 'error');
+                return;
+              }
+              const stepUp = window.prompt('Enter Admin 6-digit TOTP Step-Up Code:', '123456');
+              if (!stepUp) return;
+
+              if (httpClient.getAuthToken()) {
+                try {
+                  const res = await httpClient.post('/admin/pii/reveal', {
+                    targetUserId: 'usr-cust-001',
+                    reason: reason.trim(),
+                    stepUpCode: stepUp.trim(),
+                  });
+                  if (res.data?.success) {
+                    setDecrypted(true);
+                    if (showToast) showToast('🔓 Audited decryption unlocked: Token issued for 5 minutes', 'success');
+                    return;
+                  }
+                } catch (err) {
+                  if (showToast) showToast(err.message || 'TOTP Step-Up Authentication failed', 'error');
+                  return;
+                }
+              }
+              setDecrypted(true);
+              if (showToast) showToast('🔓 Audited decryption unlocked for Level-3 Root Admin');
             }}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-xs ${
               decrypted ? 'bg-red-600 hover:bg-red-700 text-white' : 'bg-[#003527] hover:bg-[#064e3b] text-white'

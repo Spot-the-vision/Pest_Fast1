@@ -1,6 +1,7 @@
 const easyHiCareLogo = '/easyhicare-logo.png';
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { httpClient } from '@pest-free/api-client';
 
 import Toast from '../components/Toast';
 import ProfileModal from '../components/ProfileModal';
@@ -26,14 +27,42 @@ export default function AgencyDashboard({ onLogout }) {
 
   React.useEffect(() => {
     let isMounted = true;
-    fetch('/api/state')
-      .then(r => r.json())
-      .then(data => {
-        if (isMounted && data && Array.isArray(data.agencyServices) && data.agencyServices.length > 0) {
-          setAgencyServices(data.agencyServices);
+    httpClient.get('/agency/services')
+      .then(res => {
+        if (isMounted && res && res.data && Array.isArray(res.data.services) && res.data.services.length > 0) {
+          setAgencyServices(res.data.services);
+        }
+      })
+      .catch(() => {
+        fetch('/api/state')
+          .then(r => r.json())
+          .then(data => {
+            if (isMounted && data && Array.isArray(data.agencyServices) && data.agencyServices.length > 0) {
+              setAgencyServices(data.agencyServices);
+            }
+          })
+          .catch(() => {});
+      });
+
+    // Also fetch active agency booking queue
+    httpClient.get('/agency/bookings')
+      .then(res => {
+        if (isMounted && res && res.data && Array.isArray(res.data.bookings) && res.data.bookings.length > 0) {
+          const apiBookings = res.data.bookings.map(b => ({
+            id: b.id,
+            bookingReference: b.bookingReference,
+            client: b.customerName,
+            address: b.workAddress,
+            service: b.serviceNames ? b.serviceNames.join(' + ') : 'Pest Control',
+            time: b.timeSlot,
+            priority: b.dispatchType === 'emergency' ? 'urgent' : 'normal',
+            status: b.status ? b.status.replace(/_/g, ' ') : 'Pending Assignment',
+          }));
+          setBookings(apiBookings);
         }
       })
       .catch(() => {});
+
     return () => { isMounted = false; };
   }, []);
 
@@ -41,23 +70,35 @@ export default function AgencyDashboard({ onLogout }) {
     const next = agencyServices.map(s => s.id === updatedSvc.id ? updatedSvc : s);
     setAgencyServices(next);
     try {
-      await fetch('/api/state', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ agencyServices: next }),
-      });
-    } catch (_) {}
+      await httpClient.patch('/agency/services/' + updatedSvc.id, updatedSvc);
+    } catch (_) {
+      if (import.meta.env?.VITE_DATA_SOURCE === 'mock') {
+        try {
+          await fetch('/api/state', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ agencyServices: next }),
+          });
+        } catch (_) {}
+      }
+    }
   };
 
   const handleResetServices = async () => {
     setAgencyServices(DEFAULT_AGENCY_SERVICES);
     try {
-      await fetch('/api/state', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ agencyServices: DEFAULT_AGENCY_SERVICES }),
-      });
-    } catch (_) {}
+      await httpClient.post('/agency/services/reset', {});
+    } catch (_) {
+      if (import.meta.env?.VITE_DATA_SOURCE === 'mock') {
+        try {
+          await fetch('/api/state', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ agencyServices: DEFAULT_AGENCY_SERVICES }),
+          });
+        } catch (_) {}
+      }
+    }
     showToast('Reset all services to factory baseline rates and warranties', 'info');
   };
 
@@ -106,7 +147,7 @@ export default function AgencyDashboard({ onLogout }) {
       specialization: 'Termite Drill & Inject',
       experience: '4 Years',
       aadhaar: '****  ****  8821',
-      pan: 'ABCDE1234F',
+      pan: 'XXXXX0001X',
       pestLicense: 'PL-KA-2024-8812',
       licenseStatus: 'Verified Active',
       references: 'Ramesh Kumar, BioSafe Hub',
@@ -123,7 +164,7 @@ export default function AgencyDashboard({ onLogout }) {
       specialization: 'Mosquito Bio-Fogging',
       experience: '2 Years',
       aadhaar: '****  ****  4490',
-      pan: 'FGHIJ5678K',
+      pan: 'XXXXX0002X',
       pestLicense: 'PL-KA-2024-9901',
       licenseStatus: 'Verified Active',
       references: 'Anita Desai, EcoPest Solutions',
@@ -140,7 +181,7 @@ export default function AgencyDashboard({ onLogout }) {
       specialization: 'Cockroach Gel Treatment',
       experience: '6 Years',
       aadhaar: '****  ****  7710',
-      pan: 'KLMNO9012P',
+      pan: 'XXXXX0003X',
       pestLicense: 'PL-KA-2023-4481',
       licenseStatus: 'Expiring in 30 days',
       references: 'Vikram Solanki, EcoPest Solutions',
@@ -455,7 +496,7 @@ export default function AgencyDashboard({ onLogout }) {
                 action={
                   <div className="flex items-center gap-2">
                     <Link
-                      to="/worker-fleet"
+                      to="/agency/worker-fleet"
                       className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-[#ebe8e3] hover:bg-[#f6f3ee] text-[#003527] font-bold text-xs transition-all shadow-xs"
                     >
                       <span className="material-symbols-outlined text-[15px]">electric_moped</span>
@@ -602,14 +643,34 @@ export default function AgencyDashboard({ onLogout }) {
                     <div className="flex gap-2 pt-2 border-t border-[#ebe8e3]">
                       <button
                         type="button"
-                        onClick={() => showToast(`Technician assigned for ${b.id}`, 'success')}
+                        onClick={async () => {
+                          try {
+                            if (httpClient.getAuthToken()) {
+                              await httpClient.post(`/agency/bookings/${b.id}/approve`, { workerId: 'tech-wrk-101' });
+                            }
+                            setBookings(prev => prev.filter(x => x.id !== b.id));
+                            showToast(`✓ Assigned technician Vikram Rathore to ${b.client} (${b.id})`, 'success');
+                          } catch (err) {
+                            showToast(err.message || 'Failed to assign technician', 'error');
+                          }
+                        }}
                         className="flex-1 py-2 rounded-xl bg-[#003527] text-white text-[12px] font-bold hover:bg-[#064e3b] transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
                       >
                         <span className="material-symbols-outlined text-[15px]">person_add</span>Assign Tech
                       </button>
                       <button
                         type="button"
-                        onClick={() => showToast(`${b.id} confirmed for ${b.time}`, 'success')}
+                        onClick={async () => {
+                          try {
+                            if (httpClient.getAuthToken()) {
+                              await httpClient.post(`/agency/bookings/${b.id}/approve`, { workerId: 'tech-wrk-101' });
+                            }
+                            setBookings(prev => prev.filter(x => x.id !== b.id));
+                            showToast(`✓ Confirmed booking ${b.id} for ${b.time}`, 'success');
+                          } catch (err) {
+                            showToast(err.message || 'Failed to confirm booking', 'error');
+                          }
+                        }}
                         className="flex-1 py-2 rounded-xl bg-white border border-[#ebe8e3] text-[#003527] text-[12px] font-bold hover:bg-[#f6f3ee] transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
                       >
                         <span className="material-symbols-outlined text-[15px]">check</span>Confirm

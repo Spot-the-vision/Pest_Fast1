@@ -52,10 +52,44 @@ async function findAvailablePort(startPort) {
   return port;
 }
 
+const targetArg = process.argv[2] ? process.argv[2].toLowerCase() : 'all';
+
+const APP_CONFIGS = {
+  admin: { dir: 'apps/admin-dashboard', port: 5174, name: 'Admin Dashboard' },
+  agency: { dir: 'apps/agency-dashboard', port: 5175, name: 'Agency Operations' },
+  worker: { dir: 'apps/worker-app', port: 5176, name: 'Technician Field Console' },
+  customer: { dir: 'apps/customer-app', port: 3000, name: 'Customer Web App' },
+  all: { dir: 'apps/customer-app', port: 3000, name: 'Unified Easy HiCare Server' },
+};
+
+const selectedConfig = APP_CONFIGS[targetArg] || {
+  dir: 'apps/customer-app',
+  port: !isNaN(parseInt(targetArg, 10)) ? parseInt(targetArg, 10) : 3000,
+  name: 'Unified Easy HiCare Server',
+};
+
 const requestedPort = parseInt(
-  process.env.PORT || process.env.CUSTOMER_PORT || (process.argv[2] && !isNaN(parseInt(process.argv[2], 10)) ? process.argv[2] : '3000'),
+  process.env.PORT || process.env.CUSTOMER_PORT || selectedConfig.port,
   10
 );
+
+function spawnApiServer(apiPort = 4000) {
+  const apiPath = path.resolve(__dirname, 'apps/api/src/main.js');
+  if (!fs.existsSync(apiPath)) return null;
+  const child = spawn(process.execPath, [apiPath], {
+    cwd: path.resolve(__dirname, 'apps/api'),
+    stdio: 'inherit',
+    env: {
+      ...process.env,
+      PORT: String(apiPort),
+      FORCE_COLOR: '1',
+    },
+  });
+  child.on('error', (err) => {
+    console.error(`\x1b[31m[API Server] Error:\x1b[0m`, err);
+  });
+  return child;
+}
 
 function spawnViteApp(appDir, port, name, apiUrl) {
   const env = {
@@ -94,22 +128,30 @@ async function main() {
     console.log(`\x1b[33m[Notice]\x1b[0m Port ${requestedPort} is occupied. Dynamically allocated port ${dynamicPort}`);
   }
 
-  const appDir = path.resolve(__dirname, 'apps/customer-app');
+  const appDir = path.resolve(__dirname, selectedConfig.dir);
   const baseUrl = `http://localhost:${dynamicPort}`;
+  const apiPort = parseInt(process.env.API_PORT || '4000', 10);
 
   console.log('\n========================================================================');
-  console.log(`  🚀 Easy HiCare Unified Platform Running on Single Dynamic Port ${dynamicPort}`);
+  console.log(`  🚀 Easy HiCare (${selectedConfig.name}) Running on Port ${dynamicPort}`);
   console.log('========================================================================');
-  console.log(`  • 🛒 Customer Portal    : ${baseUrl}/customer  (or ${baseUrl}/)`);
-  console.log(`  • 🔧 Technician Field   : ${baseUrl}/technician`);
-  console.log(`  • 🏢 Agency Operations  : ${baseUrl}/agency`);
-  console.log(`  • 🛡️ Super-Admin Kernel : ${baseUrl}/admin`);
-  console.log(`  • ⚡ Shared Live API     : ${baseUrl}/api/state`);
+  if (targetArg === 'all' || !APP_CONFIGS[targetArg]) {
+    console.log(`  • 🛒 Customer Portal    : ${baseUrl}/customer  (or ${baseUrl}/)`);
+    console.log(`  • 🔧 Technician Field   : ${baseUrl}/technician`);
+    console.log(`  • 🏢 Agency Operations  : ${baseUrl}/agency`);
+    console.log(`  • 🛡️ Super-Admin Kernel : ${baseUrl}/admin`);
+    console.log(`  • ⚡ Development Proxy  : ${baseUrl}/api/state (dev only)`);
+  } else {
+    console.log(`  • 🌐 Target Application : ${selectedConfig.name} at ${baseUrl}`);
+  }
+  console.log(`  • 🔌 Backend API Kernel : http://localhost:${apiPort} (routes: /api/v1/*)`);
   console.log('========================================================================\n');
 
-  const child = spawnViteApp(appDir, dynamicPort, 'Unified Easy HiCare Server', baseUrl);
+  const apiChild = spawnApiServer(apiPort);
+  const child = spawnViteApp(appDir, dynamicPort, selectedConfig.name, baseUrl);
   const cleanup = () => {
-    try { child.kill(); } catch (_) {}
+    try { if (child) child.kill(); } catch (_) {}
+    try { if (apiChild) apiChild.kill(); } catch (_) {}
     process.exit(0);
   };
   process.on('SIGINT', cleanup);

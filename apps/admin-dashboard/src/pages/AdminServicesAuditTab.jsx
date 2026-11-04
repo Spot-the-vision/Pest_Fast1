@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { DEFAULT_AGENCY_SERVICES } from '@pest-free/shared-config';
+import { httpClient } from '@pest-free/api-client';
 
 export default function AdminServicesAuditTab({ showToast }) {
   const [services, setServices] = useState(DEFAULT_AGENCY_SERVICES);
@@ -8,6 +9,13 @@ export default function AdminServicesAuditTab({ showToast }) {
   const fetchLiveServices = async () => {
     setIsLoading(true);
     try {
+      if (httpClient.getAuthToken()) {
+        const apiRes = await httpClient.get('/admin/services');
+        if (apiRes.data?.services && Array.isArray(apiRes.data.services)) {
+          setServices(apiRes.data.services);
+          return;
+        }
+      }
       const res = await fetch('/api/state');
       if (res.ok) {
         const data = await res.json();
@@ -26,7 +34,9 @@ export default function AdminServicesAuditTab({ showToast }) {
 
   useEffect(() => {
     fetchLiveServices();
-    const interval = setInterval(fetchLiveServices, 4000);
+    const interval = setInterval(() => {
+      if (!document.hidden) fetchLiveServices();
+    }, 4000);
     return () => clearInterval(interval);
   }, []);
 
@@ -57,7 +67,7 @@ export default function AdminServicesAuditTab({ showToast }) {
             type="button"
             onClick={() => {
               fetchLiveServices();
-              if (showToast) showToast('✓ Fetched latest live agency rates from /api/state', 'success');
+              if (showToast) showToast('✓ Fetched latest live agency rates from /admin/services', 'success');
             }}
             className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#003527] hover:bg-[#064e3b] text-white font-bold text-xs transition-all cursor-pointer shadow-xs active:scale-[0.98]"
           >

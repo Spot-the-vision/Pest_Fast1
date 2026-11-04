@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useAppStore } from './lib/api/store.js';
 import { answerWorkerSafetyQuestion } from './lib/api/index.js';
+import { httpClient } from '@pest-free/api-client';
 
 import WorkerOverviewSection from './pages/WorkerOverviewSection.jsx';
 import ActiveJobWorkspaceSection from './pages/ActiveJobWorkspaceSection.jsx';
@@ -105,8 +106,125 @@ function ModalDialog({ open, onClose, title, icon: Icon, danger, children }) {
   );
 }
 
+function WorkerLogin({ onLogin }) {
+  const isDemo = Boolean(typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.DEV && import.meta.env.VITE_DEMO_MODE === 'true');
+  const [phone, setPhone] = useState('');
+  const [pin, setPin] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    const cleanPhone = phone.trim();
+    const cleanPin = pin.trim();
+
+    if (!cleanPhone || !cleanPin) {
+      setError('Please enter your technician phone and 4-digit PIN.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await httpClient.post('/auth/worker/login', { phone: cleanPhone, pin: cleanPin });
+      if (res && res.data && (res.data.token || res.data.accessToken)) {
+        httpClient.setAuthToken(res.data.token || res.data.accessToken);
+        onLogin(res.data.user);
+        return;
+      }
+    } catch (apiErr) {
+      if (isDemo && apiErr.code === 'NETWORK_ERROR') {
+        onLogin();
+        return;
+      }
+      setError(apiErr.message || 'Authentication failed. Please check credentials.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDemoFill = () => {
+    setPhone('+91 98765 43210');
+    setPin('4829');
+    setError('');
+  };
+
+  return (
+    <View style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#fcf9f4', padding: 16 }}>
+      <form onSubmit={handleSubmit} style={{ width: '100%', maxWidth: 380, backgroundColor: '#ffffff', borderRadius: 24, padding: 28, border: '1px solid #ebe8e3', boxShadow: '0 10px 25px -5px rgba(0,0,0,0.06)', display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <img
+            src="/easyhicare-logo.png"
+            alt="Easy HiCare Logo"
+            style={{ height: 48, width: 'auto', maxWidth: 96, borderRadius: 12, border: '1px solid #ebe8e3', padding: 4, backgroundColor: '#ffffff' }}
+          />
+          <View>
+            <Text style={{ fontSize: '1.1rem', fontWeight: 800, color: '#003527', margin: 0 }}>Easy HiCare Worker</Text>
+            <Text style={{ fontSize: '0.75rem', color: '#707974', margin: 0 }}>Field Technician &amp; Applicator</Text>
+          </View>
+        </View>
+
+        <View style={{ backgroundColor: '#fbf7ee', padding: 10, borderRadius: 12, border: '1px solid #ebe8e3', display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <ShieldCheck size={16} color="#003527" />
+          <Text style={{ fontSize: '0.75rem', color: '#707974', margin: 0 }}>CIB&amp;RC Certified Field Applicator Console</Text>
+        </View>
+
+        {error && (
+          <View style={{ backgroundColor: '#fef2f2', border: '1px solid #fecaca', padding: 12, borderRadius: 12 }}>
+            <Text style={{ fontSize: '0.75rem', color: '#b91c1c', margin: 0, fontWeight: 600 }}>{error}</Text>
+          </View>
+        )}
+
+        <View style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <Text style={{ fontSize: '0.75rem', fontWeight: 700, color: '#707974', margin: 0 }}>Mobile Number</Text>
+          <input
+            type="tel"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder="+91 98765 43210"
+            required
+            style={{ width: '100%', padding: '10px 14px', borderRadius: 12, border: '1px solid #ebe8e3', fontSize: '0.875rem', outline: 'none', boxSizing: 'border-box' }}
+          />
+        </View>
+
+        <View style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <Text style={{ fontSize: '0.75rem', fontWeight: 700, color: '#707974', margin: 0 }}>4-Digit Field PIN</Text>
+          <input
+            type="password"
+            maxLength={4}
+            value={pin}
+            onChange={(e) => setPin(e.target.value)}
+            placeholder="••••"
+            required
+            style={{ width: '100%', padding: '10px 14px', borderRadius: 12, border: '1px solid #ebe8e3', fontSize: '0.875rem', outline: 'none', boxSizing: 'border-box', letterSpacing: '0.2em' }}
+          />
+        </View>
+
+        <button
+          type="submit"
+          style={{ width: '100%', padding: '12px', backgroundColor: '#003527', color: '#ffffff', borderRadius: 12, fontWeight: 700, fontSize: '0.875rem', textTransform: 'uppercase', letterSpacing: '0.05em', border: 'none', cursor: 'pointer', marginTop: 4 }}
+        >
+          {loading ? 'Signing In...' : 'Sign In to Console'}
+        </button>
+
+        {isDemo && (
+          <button
+            type="button"
+            onClick={handleDemoFill}
+            style={{ width: '100%', padding: '8px', backgroundColor: '#fcf9f4', color: '#707974', borderRadius: 12, fontSize: '0.75rem', fontWeight: 600, border: '1px solid #ebe8e3', cursor: 'pointer' }}
+          >
+            Auto-Fill Demo Technician (Dev Only)
+          </button>
+        )}
+      </form>
+    </View>
+  );
+}
+
 // MAIN WORKER PORTAL APP
 export default function App() {
+  const isDemo = Boolean(typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.DEV && import.meta.env.VITE_DEMO_MODE === 'true');
+  const [isAuthenticated, setIsAuthenticated] = useState(isDemo);
   const [activeSection, setActiveSection] = useState('overview'); // 'overview' | 'workspace' | 'route' | 'earnings' | 'safety'
   const [sosModalOpen, setSosModalOpen] = useState(false);
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
@@ -209,6 +327,10 @@ export default function App() {
     ]);
     if (!customPrompt) setAiQuestion('');
   };
+
+  if (!isAuthenticated) {
+    return <WorkerLogin onLogin={() => setIsAuthenticated(true)} />;
+  }
 
   return (
     <View className="web-layout">

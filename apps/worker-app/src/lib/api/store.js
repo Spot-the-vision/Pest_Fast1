@@ -3,6 +3,9 @@
  * Synchronizes completionPin, paymentQrGenerated, customerReview, and liveCustomerLocation.
  */
 import { create } from 'zustand';
+import { httpClient } from '@pest-free/api-client';
+
+const DATA_SOURCE = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_DATA_SOURCE) || 'api';
 import {
   transitionBooking,
   calculatePrice,
@@ -25,6 +28,7 @@ function safeTransition(booking, targetOrEvent) {
 }
 
 async function syncRemote(state) {
+  if (DATA_SOURCE === 'api') return;
   try {
     await fetch('/api/state', {
       method: 'POST',
@@ -50,6 +54,7 @@ async function syncRemote(state) {
 }
 
 async function fetchRemote() {
+  if (DATA_SOURCE === 'api') return null;
   try {
     const r = await fetch('/api/state');
     if (r.ok) {
@@ -138,8 +143,8 @@ export const DEFAULT_ACTIVE_BOOKING = {
   customerRealPhone: '+91 98450 67890',
   createdAt: new Date().toISOString(),
   rating: null,
-  startOtp: '4058',
-  completionPin: '1666',
+  startOtp: null,
+  completionPin: null,
 };
 
 const initialState = {
@@ -167,7 +172,7 @@ const initialState = {
     coords: { lat: 12.9250, lng: 77.5938 },
     payout: 880,
   },
-  contactUnlocked: true,
+  contactUnlocked: false,
   startOtp: '4058',
   completionPin: '1666',
   workCompletedByWorker: false,
@@ -365,8 +370,14 @@ export const useAppStore = create((set, get) => ({
   },
 
   workerMarkArrived: async () => {
-    let { booking } = get();
+    let { booking, liveCustomerLocation } = get();
     if (!booking) booking = { ...DEFAULT_ACTIVE_BOOKING, status: 'ON_THE_WAY' };
+    const coords = booking.coords || liveCustomerLocation || { lat: 12.9250, lng: 77.5938 };
+    if (booking.id && httpClient.getAuthToken()) {
+      try {
+        await httpClient.post(`/worker/jobs/${booking.id}/arrive`, { workerCoordinates: coords });
+      } catch (_) {}
+    }
     const next = safeTransition(booking, 'ARRIVED');
     set({ booking: next, etaSeconds: 0 });
     await syncRemote(get());
@@ -375,9 +386,21 @@ export const useAppStore = create((set, get) => ({
   workerStartTreatment: async (enteredOtp) => {
     let { booking, startOtp } = get();
     if (!booking) booking = { ...DEFAULT_ACTIVE_BOOKING, status: 'ARRIVED' };
+    if (booking.id && httpClient.getAuthToken()) {
+      try {
+        const res = await httpClient.post(`/worker/jobs/${booking.id}/start`, { otp: enteredOtp.trim() });
+        if (res && res.data && res.data.job) {
+          set({ booking: res.data.job });
+          await syncRemote(get());
+          return { ok: true };
+        }
+      } catch (err) {
+        return { ok: false, error: err.message || 'Invalid doorstep OTP.' };
+      }
+    }
     const expected = startOtp || booking.startOtp || '4058';
     if (enteredOtp.trim() !== expected) {
-      return { ok: false, error: `Incorrect 4-digit Start OTP. (Customer OTP is ${expected})` };
+      return { ok: false, error: 'Invalid 4-digit Doorstep OTP. Please request the arrival code from the customer.' };
     }
     const next = safeTransition(booking, 'IN_PROGRESS');
     set({ booking: next });
@@ -422,6 +445,20 @@ export const useAppStore = create((set, get) => ({
   },
 
   workerConfirmPaymentReceived: async () => {
+    const { booking } = get();
+    const rawTotal = typeof booking?.price === 'number' ? booking.price : (booking?.price?.total ?? booking?.pricing?.total ?? 1600);
+    const amountPaise = booking?.totalAmountPaise || Math.round(rawTotal * 100);
+
+    if (booking?.id && httpClient.getAuthToken()) {
+      try {
+        await httpClient.post(`/worker/jobs/${booking.id}/cash-confirm`, {
+          amountCollectedPaise: amountPaise,
+        });
+      } catch (err) {
+        // Fallback on state sync
+      }
+    }
+
     set({ customerPaid: true });
     await syncRemote(get());
   },
@@ -429,9 +466,24 @@ export const useAppStore = create((set, get) => ({
   workerVerifyCustomerCompletionPin: async (enteredPin) => {
     let { booking, completionPin } = get();
     if (!booking) booking = { ...DEFAULT_ACTIVE_BOOKING, status: 'IN_PROGRESS' };
+    if (booking.id && httpClient.getAuthToken()) {
+      try {
+        const res = await httpClient.post(`/worker/jobs/${booking.id}/complete`, {
+          pin: enteredPin.trim(),
+          afterPhotoDataUrl: 'data:image/jpeg;base64,treatment-completed-verified',
+        });
+        if (res && res.data && res.data.job) {
+          set({ booking: res.data.job, pinVerifiedByWorker: true });
+          await syncRemote(get());
+          return { ok: true };
+        }
+      } catch (err) {
+        return { ok: false, error: err.message || 'Invalid completion PIN.' };
+      }
+    }
     const expected = completionPin || '1666';
     if (enteredPin.trim() !== expected) {
-      return { ok: false, error: `Incorrect Completion PIN. Customer screen displays PIN: ${expected}` };
+      return { ok: false, error: 'Invalid Completion PIN. Please request the completion code from the customer after review submission.' };
     }
     const next = safeTransition(booking, 'COMPLETED');
     const rawTotal = typeof booking.price === 'number' ? booking.price : (booking.price?.total ?? booking.pricing?.total ?? 1600);
@@ -456,16 +508,49 @@ export const useAppStore = create((set, get) => ({
     return { ok: true, payout: jobPayout };
   },
 
-  requestInstantPayout: (amount) => {
+  requestInstantPayout: async (amount) => {
     const { earnings, payoutHistory } = get();
     const amt = amount || earnings.today || 1050;
-    const utr = 'UTR' + Math.floor(1000000000 + Math.random() * 9000000000);
+    const amountPaise = Math.round(amt * 100);
+
+    if (httpClient.getAuthToken()) {
+      try {
+        const res = await httpClient.post('/worker/payouts/instant', {
+          amountPaise,
+          payoutMethod: 'UPI',
+        });
+        if (res.data?.payout) {
+          const p = res.data.payout;
+          const newRecord = {
+            id: p.id,
+            date: 'Just now',
+            amount: p.amountPaise / 100,
+            upiId: earnings.upiId || 'arjun.sharma@okaxis',
+            status: 'Settled via IMPS',
+            utr: p.utr,
+          };
+          set((s) => ({
+            earnings: { ...s.earnings, today: Math.max(0, s.earnings.today - amt), pendingPayout: false },
+            payoutHistory: [newRecord, ...s.payoutHistory],
+          }));
+          return { ok: true, utr: p.utr, amount: amt };
+        }
+      } catch (err) {
+        return { ok: false, error: err.message || 'Instant payout failed.' };
+      }
+    }
+
+    const isDemo = Boolean(typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.DEV && import.meta.env.VITE_DEMO_MODE === 'true');
+    if (!isDemo) {
+      return { ok: false, error: 'Instant payout requires authentication or live backend gateway.' };
+    }
+    const utr = 'DEMO-UTR-' + Math.floor(100000 + Math.random() * 900000);
     const newRecord = {
       id: 'PO-' + Math.floor(1000 + Math.random() * 9000),
       date: 'Just now',
       amount: amt,
       upiId: earnings.upiId || 'arjun.sharma@okaxis',
-      status: 'Settled via IMPS',
+      status: 'Demo Settlement (Sandbox)',
       utr,
     };
     set((s) => ({

@@ -56,7 +56,7 @@ export function TrackSection({ toast, onNavigate }) {
     if (paymentQrGenerated && !customerPaid && booking?.status === 'COMPLETED') {
       setQrModal(true);
     }
-  }, [paymentQrGenerated, customerPaid]);
+  }, [paymentQrGenerated, customerPaid, booking?.status]);
 
   const rawTotal =
     typeof booking?.price === 'number'
@@ -644,7 +644,7 @@ export function TrackSection({ toast, onNavigate }) {
                     Verified UPI
                   </Text>
                   <Text style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', marginTop: 2, display: 'block' }}>
-                    pestfree@okaxis
+                    easyhicare.ops@icici
                   </Text>
                 </View>
               </View>
@@ -671,7 +671,7 @@ export function TrackSection({ toast, onNavigate }) {
                     transition: 'all 0.2s ease',
                   }}
                   onClick={() => {
-                    const upiUri = `upi://pay?pa=pestfree@okaxis&pn=EasyHiCare&am=${rawTotal}&cu=INR&tn=PestControlService`;
+                    const upiUri = `upi://pay?pa=easyhicare.ops@icici&pn=EasyHiCare&am=${rawTotal}&cu=INR&tn=PestControlService`;
                     window.location.href = upiUri;
                     toast('Redirecting to Google Pay...', 'info');
                   }}
@@ -704,7 +704,7 @@ export function TrackSection({ toast, onNavigate }) {
                     transition: 'all 0.2s ease',
                   }}
                   onClick={() => {
-                    const upiUri = `phonepe://pay?pa=pestfree@okaxis&pn=EasyHiCare&am=${rawTotal}&cu=INR&tn=PestControlService`;
+                    const upiUri = `phonepe://pay?pa=easyhicare.ops@icici&pn=EasyHiCare&am=${rawTotal}&cu=INR&tn=PestControlService`;
                     window.location.href = upiUri;
                     toast('Redirecting to PhonePe...', 'info');
                   }}
@@ -737,7 +737,7 @@ export function TrackSection({ toast, onNavigate }) {
                     transition: 'all 0.2s ease',
                   }}
                   onClick={() => {
-                    const upiUri = `upi://pay?pa=pestfree@okaxis&pn=EasyHiCare&am=${rawTotal}&cu=INR&tn=PestControlService`;
+                    const upiUri = `upi://pay?pa=easyhicare.ops@icici&pn=EasyHiCare&am=${rawTotal}&cu=INR&tn=PestControlService`;
                     window.location.href = upiUri;
                     toast('Opening Paytm / UPI Apps...', 'info');
                   }}
@@ -775,13 +775,13 @@ export function TrackSection({ toast, onNavigate }) {
                   }}
                 >
                   <Image
-                    src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=upi://pay?pa=pestfree@okaxis&pn=EasyHiCare&am=${rawTotal}&cu=INR`}
+                    src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=upi://pay?pa=easyhicare.ops@icici&pn=EasyHiCare&am=${rawTotal}&cu=INR`}
                     alt="UPI Payment QR Code"
                     style={{ width: 146, height: 146 }}
                   />
                 </View>
                 <Text style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
-                  UPI VPA: <span style={{ fontWeight: 700, color: 'var(--ink)' }}>pestfree@okaxis</span>
+                  UPI VPA: <span style={{ fontWeight: 700, color: 'var(--ink)' }}>easyhicare.ops@icici</span>
                 </Text>
               </View>
 

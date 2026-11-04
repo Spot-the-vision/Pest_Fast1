@@ -22,6 +22,7 @@ import { BookSection } from './pages/BookSection.jsx';
 import { TrackSection } from './pages/TrackSection.jsx';
 import { HistorySection } from './pages/HistorySection.jsx';
 import { SafetyGuideSection } from './pages/SafetyGuideSection.jsx';
+import { httpClient } from '@pest-free/api-client';
 
 function useToast() {
   const [toasts, setToasts] = useState([]);
@@ -446,9 +447,20 @@ export default function CustomerView() {
             <TouchableOpacity
               type="button"
               className="btn btn-primary"
-              onClick={() => {
+              onClick={async () => {
                 setUserProfile({ ...profileDraft });
                 setProfileModalOpen(false);
+                if (httpClient.getAuthToken()) {
+                  try {
+                    await httpClient.post('/customers/me/addresses', {
+                      label: 'Home',
+                      addressLine: profileDraft.addressText,
+                      locality: profileDraft.locality,
+                      pincode: '560011',
+                      coordinates: profileDraft.coords,
+                    });
+                  } catch (_) {}
+                }
                 toast('✓ Customer profile and house location updated successfully!', 'success');
               }}
             >

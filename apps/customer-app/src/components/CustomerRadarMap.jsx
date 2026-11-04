@@ -53,7 +53,7 @@ export function CustomerRadarMap({ customerCoords, workerCoords, isLiveMove, hei
         iconAnchor: [20, 20],
       });
       const wMarker = window.L.marker([wLat, wLng], { icon: techIcon }).addTo(map);
-      wMarker.bindPopup('<b>Field Technician (Arjun Sharma)</b><br>Live GPS route en route');
+      wMarker.bindPopup('<b>Field Technician</b><br>Live GPS route en route');
       workerMarkerRef.current = wMarker;
 
       // Connecting Route Line
@@ -74,6 +74,12 @@ export function CustomerRadarMap({ customerCoords, workerCoords, isLiveMove, hei
         lineRef.current.setLatLngs([[wLat, wLng], [cLat, cLng]]);
       }
     }
+    return () => {
+      if (mapInstanceRef.current) {
+        mapInstanceRef.current.remove();
+        mapInstanceRef.current = null;
+      }
+    };
   }, [cLat, cLng, wLat, wLng]);
 
   return (

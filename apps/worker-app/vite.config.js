@@ -1,4 +1,4 @@
-﻿import { defineConfig } from 'vite';
+import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -78,27 +78,17 @@ export default defineConfig({
           }
           res.writeHead(405); res.end();
         });
-
-        // AI safety assistant (server-side only)
-        server.middlewares.use('/api/ai/safety', (req, res) => {
-          res.setHeader('Access-Control-Allow-Origin', '*');
-          res.setHeader('Content-Type', 'application/json');
-          if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
-          let body = '';
-          req.on('data', c => { body += c; });
-          req.on('end', () => {
-            try {
-              const { question } = JSON.parse(body || '{}');
-              // In production: call Gemini API here with the bundled CSDS content as context
-              // For now: always say "Please refer to your physical CSDS booklet"
-              res.writeHead(200);
-              res.end(JSON.stringify({ answer: 'Please refer to your bundled CSDS booklet or ask your supervisor. I am only trained on the data in the physical sheets.' }));
-            } catch { res.writeHead(400); res.end('{}'); }
-          });
-        });
       },
     },
   ],
+  server: {
+    proxy: {
+      '/api/v1': {
+        target: 'http://localhost:4000',
+        changeOrigin: true,
+      },
+    },
+  },
   resolve: {
     alias: {
       'react-native': path.resolve(__dirname, '../../packages/ui-kit/primitives.jsx'),

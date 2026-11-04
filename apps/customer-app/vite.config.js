@@ -58,7 +58,16 @@ export default defineConfig({
                 if (existing.paymentQrGenerated) merged.paymentQrGenerated = true;
                 if (existing.customerPaid) merged.customerPaid = true;
 
-                const STATUS_RANK = { DRAFT: 0, SEARCHING: 1, CONFIRMED: 2, ASSIGNED: 3, EN_ROUTE: 4, ON_THE_WAY: 4, ARRIVED: 5, IN_PROGRESS: 6, COMPLETED: 7, CANCELLED: -1 };
+                const STATUS_RANK = {
+                  BOOKING_PLACED: 1,
+                  AGENCY_APPROVED: 2,
+                  TECHNICIAN_ACCEPTED: 3,
+                  ON_THE_WAY: 4,
+                  ARRIVED: 5,
+                  IN_PROGRESS: 6,
+                  COMPLETED: 7,
+                  CANCELLED: -1,
+                };
                 if (existing.booking && incoming.booking) {
                   const existRank = STATUS_RANK[existing.booking.status] || 0;
                   const incRank = STATUS_RANK[incoming.booking.status] || 0;
@@ -80,32 +89,16 @@ export default defineConfig({
           res.writeHead(405);
           res.end();
         });
-
-        // AI: Smart quote (mock â€” replace with Gemini key on server)
-        server.middlewares.use('/api/ai/quote', (req, res) => {
-          res.setHeader('Access-Control-Allow-Origin', '*');
-          res.setHeader('Content-Type', 'application/json');
-          if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
-          let body = '';
-          req.on('data', c => { body += c; });
-          req.on('end', () => {
-            try {
-              const { pestType, propertySize, note } = JSON.parse(body || '{}');
-              const plans = { standard:'Standard Plan', barrier:'Barrier Plan', shield:'Shield Plan' };
-              const bestPlan = pestType === 'termites' || pestType === 'bedbugs' ? 'shield'
-                : propertySize === 'commercial' ? 'barrier' : 'standard';
-              res.writeHead(200);
-              res.end(JSON.stringify({
-                recommendedPlan: plans[bestPlan],
-                reason: `Based on your ${pestType} issue and ${propertySize} property, ${plans[bestPlan]} offers the best protection-to-cost ratio.`,
-              }));
-            } catch { res.writeHead(400); res.end('{}'); }
-          });
-        });
       },
     },
   ],
   server: {
+    proxy: {
+      '/api/v1': {
+        target: 'http://localhost:4000',
+        changeOrigin: true,
+      },
+    },
     fs: {
       allow: [
         path.resolve(__dirname, '../../'),

@@ -65,7 +65,7 @@ export default function PlatformOverview({ showToast, openPanel, activePanel }) 
       lng: '77.5946° E',
       currentJob: 'Villa 18, Palm Meadows (Whitefield)',
       address: '#42, 3rd Cross, Indiranagar, Bangalore - 560038',
-      aadhaar: '5841 9920 9012',
+      aadhaar: 'XXXX XXXX 9012',
       policeVerification: 'PV-KA-2024-9182',
       avatar: 'https://lh3.googleusercontent.com/aida-public/AB6AXuAQ56oiWfkhIP0j3xgHhiMRX6lp1HSpWYiJijpHpfhWOn9SGZBZGxlBcbAIjGiocCSQJY1DLegmSRJ_0mxFVs73Wc0FPOqnt0_Wq1dCEXvMHgnXwAntd6HfzlkIu7CHyo1-hiF3RztJeRZsLDn_XCrHyACy9KeQIF4frBZh994gtxVsrvsSZt9velX4m4OFax5HMTogW-mmH70WXNp_OjMAP1oJSQSFuloLvhQS3_MPhMU0dTkyFrbMLw'
     },
@@ -90,7 +90,7 @@ export default function PlatformOverview({ showToast, openPanel, activePanel }) 
       lng: '77.6245° E',
       currentJob: 'Flat 402, Prestige Tower (Koramangala)',
       address: '#19, 5th Main, BTM 2nd Stage, Bangalore - 560076',
-      aadhaar: '3910 8821 7741',
+      aadhaar: 'XXXX XXXX 7741',
       policeVerification: 'PV-KA-2024-8841',
       avatar: 'https://lh3.googleusercontent.com/aida-public/AB6AXuBoRsJ_V_oP6EAIozS1snSEgA5HohnU-xZbGWU71ZQvQ2ZUpfG5FaANjh9GFbm4LxACR-WBLGDufaQNiO1mFq4QTBYTW_HuFc2TBrpWWzEt60Qr0AJaxp1cg0TELsjANQBDwT7cPXkvycQA5kW0RyE_dqrsf9Y8p9InFdlIV4vGlbtWqBAVV37HiaCjTfIKwjDwjw_wCrbeVghDAJqkIP3tKjvSXAsO3Z04XDf8JE1cOgz7hhx1VUV_uA'
     },
@@ -115,7 +115,7 @@ export default function PlatformOverview({ showToast, openPanel, activePanel }) 
       lng: '77.7280° E',
       currentJob: 'Tech Park B4, EPIP Zone (Whitefield)',
       address: '#8, Sunrise Enclave, Hoodi, Bangalore - 560048',
-      aadhaar: '7412 0091 6634',
+      aadhaar: 'XXXX XXXX 6634',
       policeVerification: 'PV-KA-2023-7104',
       avatar: 'https://lh3.googleusercontent.com/aida-public/AB6AXuBtpXqbohD8o_OtcnQE3JEb3k-xc34iCKci3o4x4gRdcmf5LaCLiNQ4Ji0F4zymRZvEt5jvjRWFQX1ToGEo5YfXi2tyRgAVtXaKZB-Wq-h-XfhI4U-emwIjvJrd6tZKsOCyTyWIFFKFL8tEvgZDWtYC5RUuQ86Td9vHR1Z74X1lwpxc-6F8B1UIa548YBzXg3WcOzNgFszXhO17EuCvVAQEkMF1g3PeLOcLgOdWCQXVS-JFB5bXU7tBLA'
     },
@@ -140,7 +140,7 @@ export default function PlatformOverview({ showToast, openPanel, activePanel }) 
       lng: '77.6408° E',
       currentJob: 'Standby at Indiranagar Depot Hub',
       address: '#102, Green Glen, Outer Ring Rd, Bangalore - 560103',
-      aadhaar: '9081 2234 5519',
+      aadhaar: 'XXXX XXXX 5519',
       policeVerification: 'PV-KA-2024-5219',
       avatar: 'https://lh3.googleusercontent.com/aida-public/AB6AXuCZukDRTejlh_FFQ0BTP1KltQEx25abYLOf91fBjfPTP5ziTyXg-jYQKUN6X1dsXKOX9iY41LAiAtxVaPHp1lOIJD8wFZEuJ93bCiEvUqOZPvrhoM4AXEzT3MLiYKTKH_YdePFYWtc2SDA1PlWmaUK-4DZvtCg3nF382rehBClqg4ue4esUM4CWVwrdd9Nh5XEYcxpMlVIVz5fIw2tdvTcSaHxo7O7spWDtARNX99ipjhhMRTuMKaqZuA'
     },
@@ -165,7 +165,7 @@ export default function PlatformOverview({ showToast, openPanel, activePanel }) 
       lng: '77.6271° E',
       currentJob: 'Apt 2B, Koramangala 4th Block',
       address: '#55, 1st Cross, Jayanagar 4th T Block, Bangalore',
-      aadhaar: '4451 9801 2231',
+      aadhaar: 'XXXX XXXX 2231',
       policeVerification: 'PV-KA-2024-6302',
       avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80'
     },
@@ -190,7 +190,7 @@ export default function PlatformOverview({ showToast, openPanel, activePanel }) 
       lng: '77.6974° E',
       currentJob: 'Café Bistro, Marathahalli',
       address: '#71, HAL 3rd Stage, Bangalore - 560075',
-      aadhaar: '8821 3410 9901',
+      aadhaar: 'XXXX XXXX 9901',
       policeVerification: 'PV-KA-2023-4190',
       avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80'
     },
@@ -215,7 +215,7 @@ export default function PlatformOverview({ showToast, openPanel, activePanel }) 
       lng: '77.5680° E',
       currentJob: 'Plot 88, Rajajinagar Industrial Area',
       address: '#12, West Park Road, Malleshwaram, Bangalore',
-      aadhaar: '6610 2239 8812',
+      aadhaar: 'XXXX XXXX 8812',
       policeVerification: 'PV-KA-2024-3120',
       avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&auto=format&fit=crop&q=80'
     },
@@ -240,7 +240,7 @@ export default function PlatformOverview({ showToast, openPanel, activePanel }) 
       lng: '77.5855° E',
       currentJob: 'Standby at Central Fleet Depot',
       address: '#89, Lalbagh Fort Road, Bangalore - 560004',
-      aadhaar: '1290 8841 3320',
+      aadhaar: 'XXXX XXXX 3320',
       policeVerification: 'PV-KA-2024-2901',
       avatar: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=150&auto=format&fit=crop&q=80'
     }

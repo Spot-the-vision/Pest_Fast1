@@ -248,15 +248,12 @@ export function WorkerOverviewSection({ toast, onNavigate }) {
               </View>
 
               {!contactUnlocked ? (
-                <TouchableOpacity
-                  className="btn btn-primary btn-block"
-                  onClick={async () => {
-                    await agencyApproveBooking();
-                    toast('Agency approved job! Actual customer details & GPS unlocked.', 'success');
-                  }}
+                <View
+                  className="btn btn-outline btn-block text-xs font-semibold py-3 flex items-center justify-center gap-2"
+                  style={{ opacity: 0.85, cursor: 'not-allowed', backgroundColor: '#fcf9f4', color: '#707974' }}
                 >
-                  <CheckCircle2 size={16} /> Grant Agency 1-Time Approval
-                </TouchableOpacity>
+                  <ShieldCheck size={16} /> Awaiting Agency Dispatch Clearance
+                </View>
               ) : (
                 <TouchableOpacity
                   className="btn btn-primary btn-block"

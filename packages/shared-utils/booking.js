@@ -64,10 +64,10 @@ export function createBookingFromInput(input, id = 'PF-8842') {
     note: input.note || '',
     dispatchMode: input.dispatchMode,
     pricing,
-    customerMaskedName: 'Aarav S.',
-    customerFullName: 'Aarav Sharma',
+    customerMaskedName: input.customerName ? `${input.customerName[0]}***` : (input.customerMaskedName || 'Customer'),
+    customerFullName: input.customerName || input.customerFullName || 'Customer',
     customerProxyPhone: '+91 80 4912 3400 (Proxy)',
-    customerRealPhone: '+91 98765 43210',
+    customerRealPhone: input.customerPhone || input.customerRealPhone || '+91 90000 00000',
     ownerApproved: false,
     ownerUnlockedContact: false,
     whatsappPingCount: 0,
@@ -97,7 +97,9 @@ export function transitionBooking(booking, event) {
           `Cannot approve booking from status ${booking.status}. Must be BOOKING_PLACED.`
         );
       }
-      const ranked = scoreAndRankWorkers(CANDIDATE_WORKERS, { lat: 28.42, lng: 77.04 });
+      const targetCoords = event.target || { lat: 12.9716, lng: 77.5946 };
+      const workerPool = event.workers || CANDIDATE_WORKERS;
+      const ranked = scoreAndRankWorkers(workerPool, targetCoords);
       const assigned = event.worker || ranked[0];
       if (!assigned) {
         throw new InvalidTransitionError('No available KYC-verified worker found.');

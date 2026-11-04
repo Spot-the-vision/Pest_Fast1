@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { X } from 'lucide-react';
 
 /**
@@ -6,6 +6,17 @@ import { X } from 'lucide-react';
  * Automatically centers on desktop and behaves as an accessible bottom sheet on mobile screens.
  */
 export function Modal({ open, onClose, title, icon: Icon, danger = false, children, maxWidth = 'max-w-md' }) {
+  const titleId = React.useId();
+
+  React.useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && onClose) onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   return (
@@ -16,6 +27,7 @@ export function Modal({ open, onClose, title, icon: Icon, danger = false, childr
       }}
       role="dialog"
       aria-modal="true"
+      aria-labelledby={title ? titleId : undefined}
     >
       <div
         className={`w-full ${maxWidth} bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-[#ebe8e3] p-6 max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom sm:zoom-in-95 duration-200 flex flex-col`}
@@ -36,7 +48,7 @@ export function Modal({ open, onClose, title, icon: Icon, danger = false, childr
               </div>
             )}
             {title && (
-              <h3 className="font-bold text-base text-[#1c1c19] tracking-tight">{title}</h3>
+              <h3 id={titleId} className="font-bold text-base text-[#1c1c19] tracking-tight">{title}</h3>
             )}
           </div>
           {onClose && (
