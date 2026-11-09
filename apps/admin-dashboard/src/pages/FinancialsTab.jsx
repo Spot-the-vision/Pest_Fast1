@@ -78,7 +78,7 @@ export default function FinancialsTab({ showToast }) {
   };
 
   return (
-    <div className="max-w-6xl mx-auto p-6 flex flex-col gap-6">
+    <div className="max-w-6xl mx-auto p-4 sm:p-6 flex flex-col gap-6 min-w-0">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-black text-[#003527]">Settlements, Escrow &amp; GMV Ledger</h2>
@@ -113,8 +113,8 @@ export default function FinancialsTab({ showToast }) {
         ))}
       </div>
 
-      <div className="rounded-3xl border border-[#ebe8e3] overflow-hidden shadow-xs bg-[#ffffff]">
-        <div className="bg-[#fcf9f4] px-6 py-4 flex items-center justify-between border-b border-[#ebe8e3]">
+      <div className="rounded-3xl border border-[#ebe8e3] overflow-hidden shadow-xs bg-[#ffffff] min-w-0">
+        <div className="bg-[#fcf9f4] px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#ebe8e3]">
           <h3 className="font-bold text-[#003527] text-sm">Agency Settlement Breakdown</h3>
           <button
             type="button"
@@ -124,7 +124,8 @@ export default function FinancialsTab({ showToast }) {
             <span className="material-symbols-outlined text-[16px]">download</span>Export CSV
           </button>
         </div>
-        <table className="w-full text-left">
+        <div className="w-full overflow-x-auto">
+        <table className="w-full text-left min-w-[680px]">
           <thead>
             <tr className="text-[11px] uppercase tracking-wider text-[#707974] font-bold bg-[#fbf7ee] border-b border-[#ebe8e3]">
               <th className="py-3 px-5">Agency</th>
@@ -174,6 +175,7 @@ export default function FinancialsTab({ showToast }) {
             ))}
           </tbody>
         </table>
+        </div>
       </div>
 
       {selectedReceipt && (

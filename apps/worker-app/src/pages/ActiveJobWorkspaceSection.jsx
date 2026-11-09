@@ -12,6 +12,7 @@ import {
   FastForward,
   Check,
   MapPin,
+  ShieldCheck,
 } from 'lucide-react';
 import { useAppStore } from '../lib/api/store.js';
 import { WorkerMiniMap } from '../components/WorkerMiniMap.jsx';

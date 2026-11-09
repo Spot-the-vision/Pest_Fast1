@@ -24,7 +24,7 @@ export default function DisputesTab({ disputes, showToast, onSelectAgency }) {
   ];
 
   return (
-    <div className="max-w-6xl mx-auto p-6 flex flex-col gap-6">
+    <div className="max-w-6xl mx-auto p-4 sm:p-6 flex flex-col gap-6 min-w-0">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2 mb-1">
@@ -99,8 +99,8 @@ export default function DisputesTab({ disputes, showToast, onSelectAgency }) {
           <div className="flex flex-col gap-3.5">
             {agencyStats.map(stat => (
               <div key={stat.name} className="flex flex-col gap-1.5 p-3 rounded-2xl bg-[#fcf9f4] border border-[#ebe8e3]">
-                <div className="flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-2">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs">
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       onClick={() => onSelectAgency(stat.name)}
@@ -112,7 +112,7 @@ export default function DisputesTab({ disputes, showToast, onSelectAgency }) {
                     </button>
                     <span className="text-[#707974] font-medium">({stat.total} Total Jobs)</span>
                   </div>
-                  <div className="flex items-center gap-3 font-semibold">
+                  <div className="flex flex-wrap items-center gap-3 font-semibold">
                     <span className="text-emerald-700">{stat.accomplished} Accomplished ({stat.successRate}%)</span>
                     <span className="text-red-700">{stat.failures} Failures ({stat.failRate}%)</span>
                   </div>
@@ -142,7 +142,7 @@ export default function DisputesTab({ disputes, showToast, onSelectAgency }) {
             <span className="font-bold text-[#707974] uppercase tracking-wider">5-Month Quality Progression (Platform-Wide)</span>
             <span className="text-emerald-800 font-bold">Trending Down in Defects (-1.3% since June)</span>
           </div>
-          <div className="grid grid-cols-5 gap-2 text-center text-xs">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center text-xs">
             {monthlyTrend.map(m => (
               <div key={m.month} className="p-2.5 rounded-xl bg-[#fcf9f4] border border-[#ebe8e3] flex flex-col items-center gap-1">
                 <span className="font-bold text-[#1c1c19] text-xs">{m.month} 2024</span>

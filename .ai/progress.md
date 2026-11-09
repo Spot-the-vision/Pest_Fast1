@@ -76,6 +76,9 @@
     - 12 admin kernel/kill-switches/disputes/PII tests
     - 7 API Client v2 resource module tests
   - Turborepo parallel build check (`npm run build`) passing 100% green across all 4 portal packages in ~970ms.
+- [x] **UI Rollback & Layout Remediation (Post-`5509c0c` Targeted Restore):**
+  - Restored the Customer Portal Hero Landing Page (`isLandingView`) from pre-`5509c0c` (`9b25c42`) inside `apps/customer-app/src/CustomerView.jsx` while preserving Phase C/J backend API persistence (`httpClient` address sync) and booking state enhancements.
+  - Eliminated Admin Dashboard (`/admin`) horizontal overflow across `1920px`, `1440px`, `1280px`, `1024px`, `768px`, and `390px` viewports (`App.jsx`, `PlatformOverview.jsx`, `FinancialsTab.jsx`, `KycTab.jsx`, `DisputesTab.jsx`, `AdminServicesAuditTab.jsx`) while keeping all Management & Core actions and `AdminServicesAuditTab` intact.
 
 ---
 

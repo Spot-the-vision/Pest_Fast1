@@ -337,9 +337,9 @@ export default function PlatformOverview({ showToast, openPanel, activePanel }) 
   };
 
   return (
-    <div className="w-full flex flex-col bg-[#fcf9f4]" id="top">
+    <div className="w-full min-w-0 flex flex-col bg-[#fcf9f4]" id="top">
       {/* Sub-header Bar with Quick Toolbar */}
-      <div className="sticky top-16 z-20 bg-[#fcf9f4]/95 backdrop-blur-md border-b border-[#ebe8e3] px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="relative z-20 bg-[#fcf9f4]/95 backdrop-blur-md border-b border-[#ebe8e3] px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-xs text-[#707974] uppercase tracking-wider font-bold">
           <span>Platform Overview</span><span className="text-[#bfc9c3]">/</span>
           <span className="text-[#003527]">Core Telemetry &amp; Fleet Operations</span>
@@ -392,7 +392,7 @@ export default function PlatformOverview({ showToast, openPanel, activePanel }) 
           </div>
         </div>
 
-        <main className="p-6 flex flex-col gap-6">
+        <main className="p-4 sm:p-6 flex flex-col gap-6 min-w-0">
           {/* Recalculate Mesh Progress Banner */}
           {isCalculatingMesh && (
             <div className="p-4 rounded-3xl bg-[#003527]/10 border border-[#003527]/20 flex items-center justify-between animate-pulse shadow-xs">
@@ -443,7 +443,7 @@ export default function PlatformOverview({ showToast, openPanel, activePanel }) 
                 key={i}
                 type="button"
                 onClick={item.action}
-                className="flex items-center gap-3 p-2.5 rounded-2xl hover:bg-[#fcf9f4] transition-colors text-left cursor-pointer border border-transparent hover:border-[#ebe8e3]"
+                className="flex items-center gap-2.5 p-2.5 rounded-2xl hover:bg-[#fcf9f4] transition-colors text-left cursor-pointer border border-transparent hover:border-[#ebe8e3] min-w-0 overflow-hidden"
               >
                 {item.dot ? (
                   <div className="w-3 h-3 rounded-full bg-emerald-500 animate-pulse shrink-0" />
@@ -452,9 +452,9 @@ export default function PlatformOverview({ showToast, openPanel, activePanel }) 
                     <span className={`material-symbols-outlined text-[18px] ${item.color || 'text-[#707974]'}`}>{item.icon}</span>
                   </div>
                 )}
-                <div>
-                  <div className="text-[10px] uppercase tracking-wider text-[#707974] font-bold">{item.label}</div>
-                  <div className="text-[12px] font-bold text-[#1c1c19]">{item.value}</div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-[10px] uppercase tracking-wider text-[#707974] font-bold truncate">{item.label}</div>
+                  <div className="text-[12px] font-bold text-[#1c1c19] truncate">{item.value}</div>
                 </div>
               </button>
             ))}
@@ -497,18 +497,18 @@ export default function PlatformOverview({ showToast, openPanel, activePanel }) 
           </div>
 
           {/* ── Map + Agency Panel ── */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6" id="map-section">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 min-w-0" id="map-section">
             {/* Map — 8 cols */}
-            <div className="lg:col-span-8 rounded-3xl border border-[#ebe8e3] overflow-hidden bg-[#ffffff] shadow-xs flex flex-col">
-              <div className="px-6 py-4 bg-[#fcf9f4] border-b border-[#ebe8e3] flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping" />
-                  <div>
+            <div className="lg:col-span-8 min-w-0 rounded-3xl border border-[#ebe8e3] overflow-hidden bg-[#ffffff] shadow-xs flex flex-col">
+              <div className="px-4 sm:px-6 py-4 bg-[#fcf9f4] border-b border-[#ebe8e3] flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping shrink-0" />
+                  <div className="min-w-0">
                     <div className="font-bold text-[#003527] text-sm">Multi-Agency Real-Time Fleet &amp; Dispatch Map</div>
                     <div className="text-[11px] text-[#707974]">PostGIS 8.5km bounding · 5-sec Socket.IO throttled telemetry stream</div>
                   </div>
                 </div>
-                <div className="flex items-center gap-1 bg-[#f0ede9] p-0.5 rounded-2xl border border-[#ebe8e3]">
+                <div className="flex flex-wrap items-center gap-1 bg-[#f0ede9] p-0.5 rounded-2xl border border-[#ebe8e3] max-w-full">
                   {['All Zones', 'Indiranagar', 'Koramangala', 'Bellandur S7', 'Whitefield'].map(z => (
                     <button
                       key={z}
@@ -618,7 +618,7 @@ export default function PlatformOverview({ showToast, openPanel, activePanel }) 
             </div>
 
             {/* Focused Agency Card — 4 cols */}
-            <div className="lg:col-span-4 flex flex-col gap-4">
+            <div className="lg:col-span-4 min-w-0 flex flex-col gap-4">
               <div className="p-6 rounded-3xl bg-[#ffffff] border border-[#ebe8e3] shadow-xs flex flex-col gap-3">
                 <div className="flex items-center justify-between">
                   <span className="px-3 py-1 rounded-full bg-[#003527]/10 text-[#003527] text-[11px] font-bold border border-[#003527]/20">Primary Partner Hub</span>
@@ -673,16 +673,16 @@ export default function PlatformOverview({ showToast, openPanel, activePanel }) 
                       key={a.name}
                       type="button"
                       onClick={() => { setFocusedAgency(a.name); toast(`Active hub switched to: ${a.name}`); }}
-                      className="flex items-center justify-between p-3 rounded-2xl bg-[#fcf9f4] hover:bg-[#f0ede9] border border-[#ebe8e3] transition-colors w-full text-left cursor-pointer"
+                      className="flex items-center justify-between gap-2 p-3 rounded-2xl bg-[#fcf9f4] hover:bg-[#f0ede9] border border-[#ebe8e3] transition-colors w-full text-left cursor-pointer min-w-0 overflow-hidden"
                     >
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-xl bg-[#003527]/10 flex items-center justify-center font-bold text-[#003527] text-[12px]">{a.code}</div>
-                        <div>
-                          <div className="font-bold text-[#1c1c19] text-sm">{a.name}</div>
-                          <div className="text-[11px] text-[#707974]">{a.id} · {a.techs} Units · {a.success} Success</div>
+                      <div className="flex items-center gap-3 min-w-0 flex-1">
+                        <div className="w-8 h-8 rounded-xl bg-[#003527]/10 flex items-center justify-center font-bold text-[#003527] text-[12px] shrink-0">{a.code}</div>
+                        <div className="min-w-0 flex-1">
+                          <div className="font-bold text-[#1c1c19] text-sm truncate">{a.name}</div>
+                          <div className="text-[11px] text-[#707974] truncate">{a.id} · {a.techs} Units · {a.success} Success</div>
                         </div>
                       </div>
-                      <span className="material-symbols-outlined text-[#707974] text-[18px]">chevron_right</span>
+                      <span className="material-symbols-outlined text-[#707974] text-[18px] shrink-0">chevron_right</span>
                     </button>
                   ))}
                 </div>
@@ -691,7 +691,7 @@ export default function PlatformOverview({ showToast, openPanel, activePanel }) 
           </div>
 
           {/* ── Developer Telemetry Row ── */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 min-w-0">
             {[
               {
                 title: 'Socket.IO Gateway',
@@ -734,11 +734,11 @@ export default function PlatformOverview({ showToast, openPanel, activePanel }) 
                 key={card.title}
                 type="button"
                 onClick={() => setSelectedTelemetryCard(card)}
-                className="p-5 rounded-3xl bg-[#ffffff] border border-[#ebe8e3] shadow-xs hover:shadow-md hover:border-[#003527]/30 transition-all text-left flex flex-col gap-2 group cursor-pointer"
+                className="p-5 rounded-3xl bg-[#ffffff] border border-[#ebe8e3] shadow-xs hover:shadow-md hover:border-[#003527]/30 transition-all text-left flex flex-col gap-2 group cursor-pointer min-w-0 overflow-hidden"
               >
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] uppercase font-bold text-[#707974]">{card.title}</span>
-                  <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${card.tagStyle}`}>{card.tag}</span>
+                <div className="flex flex-wrap items-center justify-between gap-1.5 min-w-0">
+                  <span className="text-[11px] uppercase font-bold text-[#707974] truncate">{card.title}</span>
+                  <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${card.tagStyle}`}>{card.tag}</span>
                 </div>
                 <div className="text-xl font-black text-[#003527]">{card.value}</div>
                 <p className="text-[12px] text-[#707974] leading-relaxed">{card.desc}</p>
@@ -751,20 +751,20 @@ export default function PlatformOverview({ showToast, openPanel, activePanel }) 
           </div>
 
           {/* ── Worker Performance Table (With Pagination & Real Modals) ── */}
-          <div className="rounded-3xl border border-[#ebe8e3] overflow-hidden shadow-xs bg-[#ffffff]" id="workers-section">
-            <div className="px-6 py-4 bg-[#fcf9f4] border-b border-[#ebe8e3] flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="min-w-0 rounded-3xl border border-[#ebe8e3] overflow-hidden shadow-xs bg-[#ffffff]" id="workers-section">
+            <div className="px-4 sm:px-6 py-4 bg-[#fcf9f4] border-b border-[#ebe8e3] flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div>
                 <h2 className="font-bold text-[#003527] text-base">Active Fleet Inspection &amp; Performance Ledger</h2>
                 <p className="text-[12px] text-[#707974]">Real-time status tracking, job assignment logs, and admin cryptographic contact releases.</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <div className="relative">
+                <div className="relative w-full sm:w-auto">
                   <input
                     type="text"
                     placeholder="Search technician, spec..."
                     value={workerSearch}
                     onChange={e => { setWorkerSearch(e.target.value); setCurrentPage(1); }}
-                    className="pl-8 pr-3 py-2 rounded-xl bg-[#ffffff] border border-[#ebe8e3] text-[#1c1c19] text-[12px] focus:outline-none focus:ring-2 focus:ring-[#003527]/30 w-52 shadow-xs"
+                    className="pl-8 pr-3 py-2 rounded-xl bg-[#ffffff] border border-[#ebe8e3] text-[#1c1c19] text-[12px] focus:outline-none focus:ring-2 focus:ring-[#003527]/30 w-full sm:w-52 shadow-xs"
                   />
                   <span className="material-symbols-outlined absolute left-2.5 top-2.5 text-[16px] text-[#707974]">search</span>
                 </div>

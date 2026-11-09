@@ -37,7 +37,7 @@ export default function KycTab({
   };
 
   return (
-    <div className="max-w-6xl mx-auto p-6 flex flex-col gap-8">
+    <div className="max-w-6xl mx-auto p-4 sm:p-6 flex flex-col gap-8 min-w-0">
       {/* Module Overview Banner */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#ebe8e3]">
         <div>
@@ -110,7 +110,7 @@ export default function KycTab({
                       CIB License: {agency.license}
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <button type="button" onClick={() => setSelectedDossier(agency)} className="px-3.5 py-2 rounded-xl bg-[#ffffff] border border-[#ebe8e3] hover:bg-[#f6f3ee] text-[#003527] font-bold text-sm transition-all flex items-center gap-1.5 cursor-pointer shadow-xs">
                       <span className="material-symbols-outlined text-[16px]">policy</span>Inspect Dossier
                     </button>
@@ -176,7 +176,7 @@ export default function KycTab({
                 </div>
 
                 {/* Inline Action Controls */}
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <button
                     type="button"
                     onClick={() => onSelectAgency(agency.name)}

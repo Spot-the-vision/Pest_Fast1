@@ -45,7 +45,7 @@ export default function AdminServicesAuditTab({ showToast }) {
   const activeOffers = services.filter((s) => s.hasActiveOffer).length;
 
   return (
-    <div className="p-8 max-w-7xl mx-auto space-y-6">
+    <div className="p-4 sm:p-8 max-w-7xl mx-auto space-y-6 min-w-0">
       {/* ── Header ── */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 bg-white rounded-3xl border border-[#ebe8e3] shadow-xs">
         <div>
@@ -99,8 +99,8 @@ export default function AdminServicesAuditTab({ showToast }) {
       </div>
 
       {/* ── Live Rates Table ── */}
-      <div className="bg-white rounded-3xl border border-[#ebe8e3] shadow-xs overflow-hidden">
-        <div className="p-5 border-b border-[#ebe8e3] flex items-center justify-between">
+      <div className="bg-white rounded-3xl border border-[#ebe8e3] shadow-xs overflow-hidden min-w-0">
+        <div className="p-4 sm:p-5 border-b border-[#ebe8e3] flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="material-symbols-outlined text-[20px] text-[#003527]">table_chart</span>
             <h2 className="font-bold text-base text-[#003527]">Live Agency Service Catalog &amp; Tariffs</h2>

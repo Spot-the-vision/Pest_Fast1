@@ -21,7 +21,7 @@ import './index.css';
 function Toast({ message, onClose }) {
   if (!message) return null;
   return (
-    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[9999] flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-2xl bg-[#003527] text-white font-semibold text-sm min-w-[320px] border border-[#064e3b] animate-in fade-in slide-in-from-bottom-4 duration-200">
+    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[9999] flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-2xl bg-[#003527] text-white font-semibold text-sm min-w-0 sm:min-w-[320px] max-w-[calc(100vw-2rem)] border border-[#064e3b] animate-in fade-in slide-in-from-bottom-4 duration-200">
       <span className="material-symbols-outlined text-[#fea619] text-[20px]">check_circle</span>
       <span className="flex-1">{message}</span>
       <button type="button" onClick={onClose} className="text-white/70 hover:text-white transition-colors ml-2 cursor-pointer">
@@ -391,15 +391,15 @@ export default function App() {
       </aside>
 
       {/* ── Main Application Content (Responsive pl-0 lg:pl-72) ── */}
-      <div className="w-full pl-0 lg:pl-72 flex flex-col min-h-screen">
+      <div className="flex-1 w-full min-w-0 pl-0 lg:pl-72 flex flex-col min-h-screen overflow-x-clip">
         {/* ── Top Header with Management & Core ── */}
-        <header className="bg-[#fcf9f4]/95 backdrop-blur-md border-b border-[#ebe8e3] sticky top-0 z-40 px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <header className="bg-[#fcf9f4]/95 backdrop-blur-md border-b border-[#ebe8e3] sticky top-0 z-40 px-4 sm:px-6 py-2.5 min-h-16 flex flex-wrap items-center justify-between gap-2.5 w-full min-w-0">
           {/* Active section title with mobile menu toggle */}
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1 xl:flex-initial">
             <button
                 type="button"
                 onClick={() => setMobileSidebarOpen(true)}
-                className="lg:hidden p-2 rounded-xl bg-white border border-[#ebe8e3] text-[#003527] flex items-center justify-center cursor-pointer shadow-xs hover:bg-[#f6f3ee]"
+                className="lg:hidden p-2 rounded-xl bg-white border border-[#ebe8e3] text-[#003527] flex items-center justify-center cursor-pointer shadow-xs hover:bg-[#f6f3ee] shrink-0"
                 aria-label="Open sidebar navigation"
               >
                 <span className="material-symbols-outlined text-[20px]">menu</span>
@@ -407,10 +407,11 @@ export default function App() {
             <img
               src={easyHiCareLogo}
               alt="Easy HiCare Logo"
+              className="lg:hidden shrink-0"
               style={{
-                height: 44,
+                height: 40,
                 width: 'auto',
-                maxWidth: 96,
+                maxWidth: 84,
                 borderRadius: 8,
                 objectFit: 'contain',
                 background: '#FFFFFF',
@@ -419,23 +420,23 @@ export default function App() {
                 boxShadow: '0 2px 6px rgba(0,0,0,0.04)'
               }}
             />
-            <div className="flex flex-col leading-tight">
-              <span className="text-sm font-black text-[#003527]">Easy HiCare Pest Solutions</span>
-              <span className="text-[11px] text-[#707974] font-semibold">Central Master Administration &bull; Kernel v4.2</span>
+            <div className="flex flex-col leading-tight min-w-0">
+              <span className="text-sm font-black text-[#003527] truncate">Easy HiCare Pest Solutions</span>
+              <span className="hidden sm:block text-[11px] text-[#707974] font-semibold truncate">Central Master Administration &bull; Kernel v4.2</span>
             </div>
           </div>
 
           {/* Management & Core Controls */}
-          <div className="hidden lg:flex items-center gap-1.5 bg-[#ffffff] p-1 rounded-2xl border border-[#ebe8e3] shadow-xs">
-            <div className="flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-[#003527] bg-[#f0ede9] rounded-xl border border-[#ebe8e3]">
+          <div className="hidden lg:flex flex-wrap items-center gap-1 bg-[#ffffff] p-1 rounded-2xl border border-[#ebe8e3] shadow-xs max-w-full min-w-0">
+            <div className="flex items-center gap-1 px-2 py-1 text-xs font-bold text-[#003527] bg-[#f0ede9] rounded-xl border border-[#ebe8e3]" title="Management & Core">
               <span className="material-symbols-outlined text-[15px] text-[#fea619]">admin_panel_settings</span>
-              <span className="text-[11px] uppercase tracking-wider">Management &amp; Core:</span>
+              <span className="hidden 2xl:inline text-[11px] uppercase tracking-wider">Management &amp; Core:</span>
             </div>
 
             <button
               type="button"
               onClick={() => setActiveModal('agencies')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              className={`flex items-center gap-1 px-2 xl:px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 activeModal === 'agencies'
                   ? 'bg-[#003527] text-white shadow-xs'
                   : 'text-[#404944] hover:text-[#003527] hover:bg-[#f6f3ee]'
@@ -449,7 +450,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setActiveModal('vault')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              className={`flex items-center gap-1 px-2 xl:px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 activeModal === 'vault'
                   ? 'bg-[#003527] text-white shadow-xs'
                   : 'text-[#404944] hover:text-[#003527] hover:bg-[#f6f3ee]'
@@ -463,7 +464,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setActiveModal('socket')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              className={`flex items-center gap-1 px-2 xl:px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 activeModal === 'socket'
                   ? 'bg-[#003527] text-white shadow-xs'
                   : 'text-[#404944] hover:text-[#003527] hover:bg-[#f6f3ee]'
@@ -477,7 +478,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setActiveModal('postgis')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              className={`flex items-center gap-1 px-2 xl:px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 activeModal === 'postgis'
                   ? 'bg-[#003527] text-white shadow-xs'
                   : 'text-[#404944] hover:text-[#003527] hover:bg-[#f6f3ee]'
@@ -490,7 +491,7 @@ export default function App() {
 
             <a
               href="/"
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-[#003527] bg-[#fbf7ee] hover:bg-[#f0ede9] border border-[#ebe8e3] transition-all shadow-2xs"
+              className="flex items-center gap-1 px-2 xl:px-2.5 py-1.5 rounded-xl text-xs font-bold text-[#003527] bg-[#fbf7ee] hover:bg-[#f0ede9] border border-[#ebe8e3] transition-all shadow-2xs whitespace-nowrap"
               title="Return to Universal Home"
             >
               <span className="material-symbols-outlined text-[17px] text-[#003527]">home</span>
@@ -500,7 +501,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setActiveModal('settings')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-2xs ${
+              className={`flex items-center gap-1 px-2 xl:px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-2xs ${
                 activeModal === 'settings'
                   ? 'bg-[#003527] text-white shadow-xs'
                   : 'text-[#003527] bg-[#fbf7ee] hover:bg-[#f0ede9] border border-[#ebe8e3]'
@@ -508,15 +509,17 @@ export default function App() {
               title="System Configuration (Live Kernel)"
             >
               <span className={`material-symbols-outlined text-[17px] ${activeModal === 'settings' ? 'text-[#fea619]' : 'text-[#003527]'}`}>settings_input_component</span>
-              <span>System Configuration</span>
+              <span className="hidden xl:inline">System Configuration</span>
+              <span className="xl:hidden">Config</span>
             </button>
           </div>
 
           {/* Right Status Pill & Actions */}
-          <div className="flex items-center gap-2.5 shrink-0">
-            <div className="hidden sm:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#003527] text-white text-xs font-bold shadow-xs">
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#003527] text-white text-xs font-bold shadow-xs whitespace-nowrap">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>System Core · Production Live</span>
+              <span className="hidden xl:inline">System Core &middot; Production Live</span>
+              <span className="xl:hidden">Production Live</span>
             </div>
 
             <button
@@ -539,7 +542,7 @@ export default function App() {
         </header>
 
         {/* ── Main Content Area ── */}
-        <main className="flex-1 bg-[#fcf9f4]">
+        <main className="flex-1 min-w-0 bg-[#fcf9f4]">
           {activeTab === 'telemetry' && <PlatformOverview showToast={showToast} openSettings={() => setActiveModal('settings')} />}
           {activeTab === 'kyc' && (
             <KycTab

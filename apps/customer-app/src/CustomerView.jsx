@@ -56,6 +56,7 @@ function ToastStack({ toasts }) {
 }
 
 export default function CustomerView() {
+  const [isLandingView, setIsLandingView] = useState(true);
   const [activeSection, setActiveSection] = useState('book');
   const [helpOpen, setHelpOpen] = useState(false);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
@@ -100,7 +101,7 @@ export default function CustomerView() {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     if (document.documentElement) document.documentElement.scrollTop = 0;
     if (document.body) document.body.scrollTop = 0;
-  }, [activeSection]);
+  }, [activeSection, isLandingView]);
 
   const hasActiveBooking = Boolean(
     booking &&
@@ -498,25 +499,272 @@ export default function CustomerView() {
       </ModalDialog>
 
       {/* ────────────────────────────────────────────────────────────────────────── */}
-      {/* CUSTOMER PORTAL / BOOKING & LIVE TRACKING WORKSPACE (PERMANENT STATIC LAYOUT) */}
+      {/* 1. HERO LANDING PAGE (When Not Booked & Not In Booking Mode) - NO NAVBAR   */}
       {/* ────────────────────────────────────────────────────────────────────────── */}
-      <View className="web-layout">
-        {/* Mobile Overlay Backdrop */}
-        {mobileNavOpen && (
-          <div
-            className="mobile-backdrop-overlay"
-            onClick={() => setMobileNavOpen(false)}
-          />
-        )}
-
-        {/* Left Sidebar Navigation */}
-        <View className={`web-sidebar ${mobileNavOpen ? 'mobile-open' : ''}`} accessibilityRole="navigation" aria-label="Customer Website Navigation">
-          <TouchableOpacity
-            className="sidebar-brand"
-            onClick={() => setActiveSection('book')}
-            style={{ cursor: 'pointer', textAlign: 'left', display: 'flex', alignItems: 'center', gap: 12 }}
-            title="Easy HiCare Customer Dashboard"
+      {isLandingView ? (
+        <View style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+          {/* Top Brand Header */}
+          <nav
+            style={{
+              padding: '16px 28px',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: 12,
+              borderBottom: '1px solid var(--border)',
+              background: 'var(--surface)',
+            }}
           >
+            <View style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+              <Image
+                src="/easyhicare-logo.png"
+                alt="Easy HiCare Logo"
+                style={{ height: 48, width: 'auto', maxWidth: 110, borderRadius: 8, objectFit: 'contain', background: '#FFFFFF', padding: '3px 8px', border: '1px solid var(--border)' }}
+              />
+              <View style={{ display: 'flex', flexDirection: 'column' }}>
+                <Text style={{ fontFamily: 'var(--font-heading)', fontSize: '1.35rem', fontWeight: 900, color: 'var(--ink)' }}>
+                  Easy HiCare
+                </Text>
+                <Text style={{ fontSize: '0.78rem', color: 'var(--ink-muted)', fontWeight: 600 }}>
+                  Pest Solutions &bull; Official Customer Portal
+                </Text>
+              </View>
+            </View>
+
+            <View style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+              <Text className="badge badge-green" style={{ fontSize: '0.78rem', padding: '6px 12px' }}>
+                <ShieldCheck size={14} /> Govt Approved CIB&RC &bull; ISO 9001:2015
+              </Text>
+              <TouchableOpacity
+                className="btn btn-outline btn-sm"
+                onClick={() => setHelpOpen(true)}
+              >
+                <Phone size={14} /> 24x7 Helpline
+              </TouchableOpacity>
+            </View>
+          </nav>
+
+          {/* Active Booking Live Notification Banner (If active job exists) */}
+          {hasActiveBooking && booking && (
+            <View
+              style={{
+                background: 'linear-gradient(90deg, #064E3B 0%, #047857 100%)',
+                padding: '12px 28px',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: 12,
+                boxShadow: '0 4px 14px rgba(6,78,59,0.25)',
+              }}
+            >
+              <View style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <View
+                  style={{
+                    width: 10,
+                    height: 10,
+                    borderRadius: '50%',
+                    background: '#34D399',
+                    boxShadow: '0 0 10px #34D399',
+                  }}
+                />
+                <Text style={{ color: '#FFFFFF', fontWeight: 700, fontSize: '0.92rem' }}>
+                  Active Service In Progress &bull; Booking #{booking.id} ({booking.status.replace(/_/g, ' ')}) &bull; Technician Arjun Sharma
+                </Text>
+              </View>
+              <TouchableOpacity
+                className="btn btn-sm"
+                style={{
+                  background: '#FFFFFF',
+                  color: '#065F46',
+                  fontWeight: 800,
+                  fontSize: '0.85rem',
+                  padding: '7px 18px',
+                  borderRadius: 8,
+                  border: 'none',
+                }}
+                onClick={() => {
+                  setIsLandingView(false);
+                  setActiveSection('track');
+                }}
+              >
+                <Navigation size={14} style={{ marginRight: 6 }} /> Open Live Tracking & OTP Handshake →
+              </TouchableOpacity>
+            </View>
+          )}
+
+          {/* Hero Content Section */}
+          <View className="hero-landing-wrap">
+            <View className="hero-badge-pill" style={{ marginBottom: 14 }}>
+              <Sparkles size={16} color="var(--accent)" />
+              <Text style={{ fontWeight: 800 }}>Easy HiCare Pest Control &bull; Govt Approved CIB&RC &bull; 100% Odorless & Eco-Safe</Text>
+            </View>
+
+            <h1 className="hero-title" style={{ textAlign: 'center', marginBottom: 12 }}>
+              <span style={{ color: 'var(--primary)', display: 'block', fontSize: 'clamp(2.3rem, 5vw, 3.4rem)', fontWeight: 900, letterSpacing: '-0.5px' }}>
+                Easy HiCare Pest Control
+              </span>
+              <span style={{ fontSize: 'clamp(1.3rem, 3.2vw, 2rem)', fontWeight: 800, color: 'var(--ink)' }}>
+                India's Most Trusted Certified Pest Solutions
+              </span>
+            </h1>
+
+            <p className="hero-subtitle" style={{ maxWidth: 840, margin: '0 auto 24px', textAlign: 'center' }}>
+              Guaranteed eradication with 60-minute doorstep arrival, background-checked certified applicators, government-approved CIB&RC odorless formulations, and an unconditional 90-day warranty.
+            </p>
+
+            {/* Featured House Spraying & Misting Showcase Banner */}
+            <View
+              style={{
+                width: '100%',
+                maxWidth: 1040,
+                margin: '0 auto 32px',
+                borderRadius: 20,
+                overflow: 'hidden',
+                position: 'relative',
+                boxShadow: '0 16px 40px rgba(6, 78, 59, 0.16)',
+                border: '1.5px solid var(--border)',
+                background: '#FFFFFF',
+              }}
+            >
+              <img
+                src="/assets/services/house-spraying-hero.png"
+                alt="Easy HiCare Professional In-Home House Spraying & Misting"
+                style={{
+                  width: '100%',
+                  height: 'auto',
+                  maxHeight: 440,
+                  objectFit: 'cover',
+                  display: 'block',
+                }}
+              />
+              <View
+                style={{
+                  position: 'absolute',
+                  bottom: 0,
+                  insetInline: 0,
+                  background: 'linear-gradient(180deg, transparent 0%, rgba(6, 78, 59, 0.94) 100%)',
+                  padding: '24px 28px 18px',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'flex-end',
+                  flexWrap: 'wrap',
+                  gap: 12,
+                }}
+              >
+                <View style={{ display: 'flex', flexDirection: 'column', textAlign: 'left' }}>
+                  <Text style={{ color: '#A7F3D0', fontWeight: 800, fontSize: '0.82rem', textTransform: 'uppercase', letterSpacing: 1 }}>
+                    Live Precision House Spraying Operation
+                  </Text>
+                  <Text style={{ color: '#FFFFFF', fontWeight: 900, fontSize: '1.35rem', marginTop: 2, fontFamily: 'var(--font-heading)' }}>
+                    Easy HiCare Whole-Home Odorless Misting & Smart Monitoring
+                  </Text>
+                  <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: '0.85rem', marginTop: 4 }}>
+                    Certified applicators treating living rooms, baseboards, stairs & furniture seams with zero evacuation needed.
+                  </Text>
+                </View>
+                <View style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <Text className="badge" style={{ background: 'rgba(255,255,255,0.2)', color: '#FFFFFF', border: '1px solid rgba(255,255,255,0.4)', fontSize: '0.78rem' }}>
+                    ✓ CIB&RC Certified
+                  </Text>
+                  <Text className="badge" style={{ background: 'rgba(255,255,255,0.2)', color: '#FFFFFF', border: '1px solid rgba(255,255,255,0.4)', fontSize: '0.78rem' }}>
+                    ✓ 100% Eco-Safe Formulations
+                  </Text>
+                </View>
+              </View>
+            </View>
+
+            {/* 4 Agency Trust Metrics */}
+            <View className="hero-stats-grid" style={{ marginBottom: 36 }}>
+              <View className="kpi-card" style={{ borderLeft: '4px solid var(--primary)', textAlign: 'center', padding: '20px' }}>
+                <View style={{ fontSize: '2.1rem', fontWeight: 900, color: 'var(--primary)', fontFamily: 'var(--font-heading)' }}>
+                  50,000+
+                </View>
+                <View style={{ fontWeight: 800, fontSize: '0.95rem', marginTop: 4 }}>Homes & Offices Treated</View>
+                <View style={{ fontSize: '0.78rem', color: 'var(--ink-muted)', marginTop: 2 }}>Across Bengaluru South & Central</View>
+              </View>
+
+              <View className="kpi-card" style={{ borderLeft: '4px solid #E8A317', textAlign: 'center', padding: '20px' }}>
+                <View style={{ fontSize: '2.1rem', fontWeight: 900, color: '#B87F0D', fontFamily: 'var(--font-heading)' }}>
+                  99.4%
+                </View>
+                <View style={{ fontWeight: 800, fontSize: '0.95rem', marginTop: 4 }}>Customer Satisfaction</View>
+                <View style={{ fontSize: '0.78rem', color: 'var(--ink-muted)', marginTop: 2 }}>Over 4.9★ Average Rating</View>
+              </View>
+
+              <View className="kpi-card" style={{ borderLeft: '4px solid var(--success)', textAlign: 'center', padding: '20px' }}>
+                <View style={{ fontSize: '2.1rem', fontWeight: 900, color: 'var(--success)', fontFamily: 'var(--font-heading)' }}>
+                  120+
+                </View>
+                <View style={{ fontWeight: 800, fontSize: '0.95rem', marginTop: 4 }}>Licensed Applicators</View>
+                <View style={{ fontSize: '0.78rem', color: 'var(--ink-muted)', marginTop: 2 }}>100% Police & KYC Verified</View>
+              </View>
+
+              <View className="kpi-card" style={{ borderLeft: '4px solid var(--primary-dark)', textAlign: 'center', padding: '20px' }}>
+                <View style={{ fontSize: '2.1rem', fontWeight: 900, color: 'var(--primary-dark)', fontFamily: 'var(--font-heading)' }}>
+                  100%
+                </View>
+                <View style={{ fontWeight: 800, fontSize: '0.95rem', marginTop: 4 }}>CIB&RC Registered</View>
+                <View style={{ fontSize: '0.78rem', color: 'var(--ink-muted)', marginTop: 2 }}>Non-toxic, low odor formulations</View>
+              </View>
+            </View>
+
+            {/* Central Call to Action */}
+            <View style={{ display: 'flex', gap: 16, flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', width: '100%', maxWidth: 780, margin: '10px auto 30px' }}>
+              <TouchableOpacity
+                className="hero-cta-btn"
+                testID="hero-book-demo-btn"
+                style={{
+                  flex: '1 1 320px',
+                  maxWidth: '100%',
+                  padding: '16px 28px',
+                  borderRadius: 14,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 10,
+                  boxShadow: '0 8px 24px rgba(6, 78, 59, 0.28)',
+                }}
+                onPress={() => {
+                  setIsLandingView(false);
+                  setActiveSection('book');
+                }}
+                onClick={() => {
+                  setIsLandingView(false);
+                  setActiveSection('book');
+                }}
+              >
+                <Sparkles size={20} color="#FBBF24" />
+                <Text style={{ color: '#FFFFFF', fontWeight: 900, fontSize: '1.1rem' }}>
+                  Book a Demo / Book Treatment →
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      ) : (
+        /* ────────────────────────────────────────────────────────────────────────── */
+        /* 2. CUSTOMER PORTAL / BOOKING & LIVE TRACKING WORKSPACE (WITH SIDEBAR)      */
+        /* ────────────────────────────────────────────────────────────────────────── */
+        <View className="web-layout">
+          {/* Mobile Overlay Backdrop */}
+          {mobileNavOpen && (
+            <div
+              className="mobile-backdrop-overlay"
+              onClick={() => setMobileNavOpen(false)}
+            />
+          )}
+
+          {/* Left Sidebar Navigation */}
+          <View className={`web-sidebar ${mobileNavOpen ? 'mobile-open' : ''}`} accessibilityRole="navigation" aria-label="Customer Website Navigation">
+            <TouchableOpacity
+              className="sidebar-brand"
+              onClick={() => setIsLandingView(true)}
+              style={{ cursor: 'pointer', textAlign: 'left', display: 'flex', alignItems: 'center', gap: 12 }}
+              title="Return to Easy HiCare Home Landing Page"
+            >
               <Image
                 src="/easyhicare-logo.png"
                 alt="Easy HiCare Logo"
@@ -620,13 +868,13 @@ export default function CustomerView() {
                   transition: 'all 0.15s ease',
                 }}
                 onClick={() => {
-                  setActiveSection('book');
+                  setIsLandingView(true);
                   setMobileNavOpen(false);
-                  toast('Customer session refreshed.', 'info');
+                  toast('Logged out successfully. Returned to Home.', 'info');
                 }}
-                title="Refresh Customer Session"
+                title="Logout from Customer Portal"
               >
-                <LogOut size={16} color="#FCA5A5" /> <Text style={{ color: '#FCA5A5', fontWeight: '700' }}>Refresh Session</Text>
+                <LogOut size={16} color="#FCA5A5" /> <Text style={{ color: '#FCA5A5', fontWeight: '700' }}>Logout</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 className="btn btn-accent btn-block"
@@ -714,6 +962,7 @@ export default function CustomerView() {
             </View>
           </View>
         </View>
+      )}
     </View>
   );
 }
