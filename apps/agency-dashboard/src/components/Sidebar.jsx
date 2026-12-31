@@ -65,12 +65,29 @@ export default function Sidebar({
       <div className="mx-3 mt-3 p-3 rounded-2xl bg-[#064e3b]/80 border border-white/10 shadow-xs shrink-0 overflow-hidden">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-9 h-9 rounded-xl bg-[#003527] border border-white/15 flex items-center justify-center text-[#fea619] shadow-xs font-bold text-xs shrink-0">
-            EP
+            {(profile?.agencyName || 'EcoPest Solutions').slice(0, 2).toUpperCase()}
           </div>
           <div className="flex-1 min-w-0 overflow-hidden">
-            <div className="font-bold text-white text-[13px] truncate">EcoPest Solutions</div>
-            <div className="text-[11px] text-[#80bea6] truncate">Metro Hub #PF-8821</div>
+            <div className="font-bold text-white text-[13px] truncate">{profile?.agencyName || 'EcoPest Solutions'}</div>
+            <div className="text-[11px] text-[#80bea6] truncate">{profile?.hubCode || 'Metro Hub #PF-8821'}</div>
           </div>
+        </div>
+        <div className="mt-2 px-2.5 py-1.5 rounded-xl bg-[#003527] border border-white/15 flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <div className="text-[9px] uppercase tracking-wider text-[#80bea6] font-bold">Tech Onboarding Code</div>
+            <div className="font-mono font-black text-[11px] text-[#fea619] truncate">{profile?.uniqueRegistrationCode || 'EHC-AGY-8821'}</div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              const code = profile?.uniqueRegistrationCode || 'EHC-AGY-8821';
+              navigator.clipboard?.writeText(code);
+              if (showToast) showToast(`Copied Agency Technician Code: ${code}`, 'success');
+            }}
+            className="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[10px] font-bold cursor-pointer shrink-0"
+          >
+            Copy
+          </button>
         </div>
         <div className="mt-2 pt-2 border-t border-white/10 flex items-center justify-between text-[10px]">
           <span className="text-[#c2ebdc] flex items-center gap-1 font-semibold truncate min-w-0">

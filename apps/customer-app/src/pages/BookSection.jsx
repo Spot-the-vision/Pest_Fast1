@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, TextInput } from '@pest-free/ui-kit';
+import { View, Text, TouchableOpacity, TextInput, ModalDialog } from '@pest-free/ui-kit';
+import { auth, customers, httpClient } from '@pest-free/api-client';
 import {
   Bug,
   Building2,
@@ -25,7 +26,7 @@ import {
 } from '../lib/api/index.js';
 import { PEST_IMAGES, DAY_OPTS, SAVED_ADDRESSES } from '../constants.js';
 
-export function BookSection({ toast, onNavigate, userProfile }) {
+export function BookSection({ toast, onNavigate, userProfile, isAuthenticated = false, onAuthSuccess }) {
   const { placeBooking, isLoading, booking, rebookDraft, clearRebookDraft, setCustomerLocation, agencyServices } = useAppStore();
   const activeServices = agencyServices && agencyServices.length > 0 ? agencyServices : PEST_TYPES;
 
@@ -42,6 +43,21 @@ export function BookSection({ toast, onNavigate, userProfile }) {
   });
   const [errors, setErrors] = useState({});
   const [geoLocating, setGeoLocating] = useState(false);
+
+  // Checkout Login / Sign-Up + Mobile OTP + Exact Pin Modal State
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authName, setAuthName] = useState('');
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPhone, setAuthPhone] = useState('');
+  const [authOtp, setAuthOtp] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
+  const [demoOtpHint, setDemoOtpHint] = useState('');
+  const [authAddress, setAuthAddress] = useState('');
+  const [authCoords, setAuthCoords] = useState({ lat: 12.9250, lng: 77.5938 });
+  const [pinConfirmed, setPinConfirmed] = useState(false);
+  const [authError, setAuthError] = useState('');
+  const [sendingOtp, setSendingOtp] = useState(false);
+  const [verifyingBooking, setVerifyingBooking] = useState(false);
 
   useEffect(() => {
     if (userProfile?.addressText) {
@@ -151,13 +167,414 @@ export function BookSection({ toast, onNavigate, userProfile }) {
       return;
     }
 
-    await placeBooking(form);
+    // Require Sign Up / Login (Name, Email, Mobile + Mandatory OTP + Exact Pin Location) before confirming
+    if (!isAuthenticated) {
+      setAuthAddress(form.address);
+      setAuthCoords(form.coords || { lat: 12.9250, lng: 77.5938 });
+      setPinConfirmed(Boolean(form.coords?.lat && form.coords?.lng));
+      setAuthError('');
+      setAuthModalOpen(true);
+      toast('Please sign up / login via Mobile OTP and confirm your exact pin location to complete booking.', 'info');
+      return;
+    }
+
+    await placeBooking({
+      ...form,
+      customerName: userProfile?.name,
+      customerEmail: userProfile?.email,
+      customerPhone: userProfile?.phone,
+    });
     toast('Booking confirmed! Redirecting to Live Tracking & OTP Radar...', 'success');
     onNavigate('track');
   };
 
+  const normalizeIndianPhone = (raw) => {
+    const digits = String(raw || '').replace(/\D/g, '');
+    if (digits.length === 10 && /^[6-9]/.test(digits)) return `+91${digits}`;
+    if (digits.length === 12 && digits.startsWith('91') && /^[6-9]/.test(digits.slice(2))) return `+${digits}`;
+    return raw.trim();
+  };
+
+  const handleSendCustomerOtp = async () => {
+    setAuthError('');
+    const normalized = normalizeIndianPhone(authPhone);
+    if (!/^\+91[6-9]\d{9}$/.test(normalized)) {
+      setAuthError('Enter a valid 10-digit Indian mobile number (+91XXXXXXXXXX).');
+      return;
+    }
+    setSendingOtp(true);
+    try {
+      const res = await auth.requestCustomerOtp(normalized);
+      setAuthPhone(normalized);
+      setOtpSent(true);
+      setDemoOtpHint(res.data?.demoOtp || '');
+      toast(`OTP sent to ${normalized}`, 'success');
+    } catch (err) {
+      setAuthError(err.message || 'Unable to send OTP. Please check your mobile number.');
+    } finally {
+      setSendingOtp(false);
+    }
+  };
+
+  const handleVerifyAndConfirmBooking = async (e) => {
+    e.preventDefault();
+    setAuthError('');
+
+    const cleanName = authName.trim();
+    const cleanEmail = authEmail.trim();
+    const normalizedPhone = normalizeIndianPhone(authPhone);
+    const cleanOtp = authOtp.trim();
+    const cleanAddress = authAddress.trim();
+
+    if (cleanName.length < 2) {
+      setAuthError('Full Name is required (minimum 2 characters).');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setAuthError('Valid Email address is mandatory.');
+      return;
+    }
+    if (!/^\+91[6-9]\d{9}$/.test(normalizedPhone)) {
+      setAuthError('Valid Mobile Number (+91XXXXXXXXXX) is mandatory.');
+      return;
+    }
+    if (!otpSent || !/^\d{4}$/.test(cleanOtp)) {
+      setAuthError('Please request and enter the mandatory 4-digit mobile OTP.');
+      return;
+    }
+    if (!cleanAddress || cleanAddress.length < 8 || !authCoords?.lat || !authCoords?.lng || !pinConfirmed) {
+      setAuthError('Please detect or confirm your exact GPS pin location and street address.');
+      return;
+    }
+
+    setVerifyingBooking(true);
+    try {
+      const res = await auth.verifyCustomerOtp(normalizedPhone, cleanOtp, {
+        name: cleanName,
+        email: cleanEmail,
+      });
+
+      const token = res.data?.token || res.data?.accessToken;
+      if (token) {
+        httpClient.setAuthToken(token);
+      }
+
+      // Persist verified customer address
+      const locality = cleanAddress.split(',')[1]?.trim() || cleanAddress.split(',')[0]?.trim() || 'Bengaluru';
+      try {
+        await customers.addAddress({
+          label: 'Home',
+          addressLine: cleanAddress,
+          locality,
+          pincode: '560011',
+          coordinates: authCoords,
+          isDefault: true,
+        });
+      } catch (_) {}
+
+      const updatedForm = {
+        ...form,
+        address: cleanAddress,
+        coords: authCoords,
+        customerName: cleanName,
+        customerEmail: cleanEmail,
+        customerPhone: normalizedPhone,
+      };
+      setForm(updatedForm);
+      setCustomerLocation(authCoords);
+
+      if (typeof onAuthSuccess === 'function') {
+        onAuthSuccess({
+          name: cleanName,
+          email: cleanEmail,
+          phone: normalizedPhone,
+          addressText: cleanAddress,
+          locality,
+          coords: authCoords,
+        });
+      }
+
+      await placeBooking(updatedForm);
+      setAuthModalOpen(false);
+      toast('Mobile OTP & Pin verified! Booking confirmed.', 'success');
+      onNavigate('track');
+    } catch (err) {
+      setAuthError(err.message || 'OTP verification failed. Booking was NOT confirmed.');
+    } finally {
+      setVerifyingBooking(false);
+    }
+  };
+
   return (
     <View>
+      {/* ─── Customer Login / Sign-Up + Mobile OTP + Exact Pin Confirmation Popup ─── */}
+      <ModalDialog
+        open={authModalOpen}
+        onClose={() => {
+          setAuthModalOpen(false);
+          toast('Booking not confirmed — sign in with Mobile OTP & Pin Location to complete booking.', 'info');
+        }}
+        title="Sign Up / Login to Confirm Booking"
+        icon={Lock}
+      >
+        <form onSubmit={handleVerifyAndConfirmBooking} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <View
+            style={{
+              padding: '10px 14px',
+              borderRadius: 12,
+              background: 'var(--primary-light)',
+              border: '1px solid rgba(31, 91, 58, 0.25)',
+              fontSize: '0.82rem',
+              color: 'var(--primary-dark)',
+              fontWeight: 600,
+            }}
+          >
+            Complete quick mobile OTP verification and confirm your exact pin location to finalize your {price.pests.length} service booking (Rs. {price.payableNow}).
+          </View>
+
+          {authError && (
+            <View
+              role="alert"
+              style={{
+                padding: '10px 12px',
+                borderRadius: 10,
+                background: 'var(--danger-light)',
+                border: '1px solid rgba(201, 59, 43, 0.35)',
+                color: 'var(--danger)',
+                fontSize: '0.82rem',
+                fontWeight: 700,
+              }}
+            >
+              {authError}
+            </View>
+          )}
+
+          <View style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 12 }}>
+            <View className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-label" htmlFor="checkout-auth-name">
+                Full Name <Text style={{ color: 'var(--danger)' }}>*</Text>
+              </label>
+              <TextInput
+                id="checkout-auth-name"
+                className="form-input"
+                value={authName}
+                onChange={(e) => setAuthName(e.target.value)}
+                placeholder="e.g. Aarav Sharma"
+                required
+              />
+            </View>
+
+            <View className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-label" htmlFor="checkout-auth-email">
+                Mail (Email Address) <Text style={{ color: 'var(--danger)' }}>*</Text>
+              </label>
+              <TextInput
+                id="checkout-auth-email"
+                type="email"
+                className="form-input"
+                value={authEmail}
+                onChange={(e) => setAuthEmail(e.target.value)}
+                placeholder="e.g. name@gmail.com"
+                required
+              />
+            </View>
+          </View>
+
+          {/* Mobile Number + Send OTP */}
+          <View className="form-group" style={{ marginBottom: 0 }}>
+            <label className="form-label" htmlFor="checkout-auth-phone">
+              Mobile Number <Text style={{ color: 'var(--danger)' }}>*</Text> (Mandatory OTP)
+            </label>
+            <View style={{ display: 'flex', gap: 8, alignItems: 'stretch', flexWrap: 'wrap' }}>
+              <TextInput
+                id="checkout-auth-phone"
+                type="tel"
+                className="form-input"
+                style={{ flex: 1, minWidth: 180 }}
+                value={authPhone}
+                onChange={(e) => {
+                  setAuthPhone(e.target.value);
+                  setOtpSent(false);
+                }}
+                placeholder="+91 98402 11982"
+                required
+              />
+              <TouchableOpacity
+                type="button"
+                className="btn btn-primary btn-sm"
+                style={{ whiteSpace: 'nowrap', padding: '10px 16px' }}
+                disabled={sendingOtp}
+                onClick={handleSendCustomerOtp}
+              >
+                {sendingOtp ? 'Sending...' : otpSent ? 'Resend OTP' : 'Send Mobile OTP'}
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {/* Mandatory 4-Digit Mobile OTP Input */}
+          {otpSent && (
+            <View
+              style={{
+                padding: '12px 14px',
+                borderRadius: 12,
+                background: '#FFF8D6',
+                border: '1px solid var(--border-strong)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 8,
+              }}
+            >
+              <View style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+                <label className="form-label" htmlFor="checkout-auth-otp" style={{ marginBottom: 0 }}>
+                  Enter 4-Digit Mobile OTP <Text style={{ color: 'var(--danger)' }}>*</Text>
+                </label>
+                {demoOtpHint && (
+                  <Text className="badge badge-amber" style={{ fontSize: '0.72rem' }}>
+                    Dev OTP: {demoOtpHint}
+                  </Text>
+                )}
+              </View>
+              <TextInput
+                id="checkout-auth-otp"
+                type="text"
+                maxLength={4}
+                className="form-input"
+                style={{ letterSpacing: '0.35em', fontWeight: 800, fontSize: '1.05rem', textAlign: 'center' }}
+                value={authOtp}
+                onChange={(e) => setAuthOtp(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                placeholder="••••"
+                required
+              />
+            </View>
+          )}
+
+          {/* Exact Pin Location Confirmation */}
+          <View
+            style={{
+              padding: '12px 14px',
+              borderRadius: 12,
+              background: 'var(--surface)',
+              border: '1.5px solid var(--border-strong)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 10,
+            }}
+          >
+            <View style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+              <View style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <MapPin size={16} color="var(--primary)" />
+                <Text style={{ fontWeight: 800, fontSize: '0.84rem', color: 'var(--primary-dark)' }}>
+                  Exact Pin Location *
+                </Text>
+              </View>
+              <TouchableOpacity
+                type="button"
+                className="btn btn-outline btn-sm"
+                style={{ padding: '5px 10px', fontSize: '0.76rem' }}
+                onClick={() => {
+                  if (!navigator.geolocation) {
+                    setPinConfirmed(true);
+                    return;
+                  }
+                  navigator.geolocation.getCurrentPosition(
+                    (pos) => {
+                      const coords = {
+                        lat: Number(pos.coords.latitude.toFixed(6)),
+                        lng: Number(pos.coords.longitude.toFixed(6)),
+                      };
+                      setAuthCoords(coords);
+                      setPinConfirmed(true);
+                      toast(`Exact GPS Pin Locked: ${coords.lat}, ${coords.lng}`, 'success');
+                    },
+                    () => {
+                      setPinConfirmed(true);
+                      toast('GPS pin coordinates confirmed for dispatch.', 'info');
+                    },
+                    { timeout: 6000 }
+                  );
+                }}
+              >
+                <Navigation size={12} /> Detect Exact Pin
+              </TouchableOpacity>
+            </View>
+
+            <View style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <View>
+                <label style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-muted)' }}>Pin Latitude</label>
+                <TextInput
+                  type="number"
+                  step="0.0001"
+                  className="form-input"
+                  style={{ padding: '7px 10px', fontSize: '0.85rem', fontWeight: 700 }}
+                  value={authCoords.lat}
+                  onChange={(e) => {
+                    setAuthCoords((c) => ({ ...c, lat: parseFloat(e.target.value) || 0 }));
+                    setPinConfirmed(true);
+                  }}
+                />
+              </View>
+              <View>
+                <label style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-muted)' }}>Pin Longitude</label>
+                <TextInput
+                  type="number"
+                  step="0.0001"
+                  className="form-input"
+                  style={{ padding: '7px 10px', fontSize: '0.85rem', fontWeight: 700 }}
+                  value={authCoords.lng}
+                  onChange={(e) => {
+                    setAuthCoords((c) => ({ ...c, lng: parseFloat(e.target.value) || 0 }));
+                    setPinConfirmed(true);
+                  }}
+                />
+              </View>
+            </View>
+
+            <View>
+              <label className="form-label" htmlFor="checkout-auth-address" style={{ fontSize: '0.76rem' }}>
+                Pinned Service Address *
+              </label>
+              <TextInput
+                id="checkout-auth-address"
+                className="form-input"
+                value={authAddress}
+                onChange={(e) => setAuthAddress(e.target.value)}
+                placeholder="Flat / House No., Street, Landmark"
+                required
+              />
+            </View>
+
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.8rem', fontWeight: 700, cursor: 'pointer', color: 'var(--primary-dark)' }}>
+              <input
+                type="checkbox"
+                checked={pinConfirmed}
+                onChange={(e) => setPinConfirmed(e.target.checked)}
+              />
+              <span>Confirm this exact pin location ({authCoords.lat}, {authCoords.lng}) for technician arrival</span>
+            </label>
+          </View>
+
+          <View style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 4, flexWrap: 'wrap' }}>
+            <TouchableOpacity
+              type="button"
+              className="btn btn-outline"
+              onClick={() => {
+                setAuthModalOpen(false);
+                toast('Booking cancelled until login & OTP verification.', 'info');
+              }}
+            >
+              Cancel
+            </TouchableOpacity>
+            <TouchableOpacity
+              type="submit"
+              className="btn btn-primary"
+              disabled={verifyingBooking}
+            >
+              <CheckCircle2 size={16} />
+              {verifyingBooking ? 'Verifying & Confirming...' : 'Verify OTP & Confirm Booking'}
+            </TouchableOpacity>
+          </View>
+        </form>
+      </ModalDialog>
       {booking && booking.status !== 'CANCELLED' && (
         <View
           className="demo-toolbar"

@@ -1,5 +1,5 @@
 const easyHiCareLogo = '/easyhicare-logo.png';
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import PlatformOverview from './pages/PlatformOverview';
 import KycTab from './pages/KycTab';
 import DisputesTab from './pages/DisputesTab';
@@ -48,9 +48,10 @@ export default function App() {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   const [pendingAgencies, setPendingAgencies] = useState([
-    { id: 'AGY-104', name: 'Apex Pest Bangalore', owner: 'Ramesh Naidu', license: 'CIB-KA-2024-419', gstin: '29AABCU9603R1ZM', status: 'Pending Review', city: 'Bangalore' },
-    { id: 'AGY-105', name: 'CleanShield NCR', owner: 'Deepak Sharma', license: 'CIB-HR-2023-882', gstin: '06AABCC1234F1Z8', status: 'Pending Review', city: 'Gurgaon' },
+    { id: 'AGY-104', name: 'Apex Pest Bangalore', owner: 'Ramesh Naidu', license: 'CIB-KA-2024-419', gstin: '29AABCU9603R1ZM', phone: '+91 98451 11223', email: 'ramesh@apexpest.in', status: 'Pending Review', city: 'Bangalore' },
+    { id: 'AGY-105', name: 'CleanShield NCR', owner: 'Deepak Sharma', license: 'CIB-HR-2023-882', gstin: '06AABCC1234F1Z8', phone: '+91 98112 33445', email: 'deepak@cleanshield.in', status: 'Pending Review', city: 'Gurgaon' },
   ]);
+  const [technicianKycApplications, setTechnicianKycApplications] = useState([]);
 
   const [approvedAgencies, setApprovedAgencies] = useState([
     {
@@ -137,12 +138,58 @@ export default function App() {
     }
   ]);
 
-  const showToast = (msg) => { setToastMessage(msg); setTimeout(() => setToastMessage(null), 3500); };
+  const showToast = (msg) => { setToastMessage(msg); setTimeout(() => setToastMessage(null), 4000); };
+
+  const refreshAdminApplications = useCallback(async () => {
+    if (!isAuthenticated || !httpClient.getAuthToken()) return;
+    try {
+      const res = await httpClient.get('/admin/agencies/applications');
+      const data = res?.data;
+      if (!data?.ok) return;
+      if (Array.isArray(data.pendingAgencies)) {
+        setPendingAgencies(data.pendingAgencies.map(a => ({
+          ...a,
+          status: 'Pending Review',
+        })));
+      }
+      if (Array.isArray(data.approvedAgencies) && data.approvedAgencies.length > 0) {
+        setApprovedAgencies(prev => {
+          const byName = new Map(data.approvedAgencies.map(a => [a.name?.toLowerCase(), a]));
+          const extras = prev.filter(p => !byName.has(p.name?.toLowerCase()));
+          return [
+            ...data.approvedAgencies.map(a => ({
+              techs: 0,
+              jobsCompleted: 0,
+              sla: '100.0%',
+              approvedDate: a.approvedAt ? new Date(a.approvedAt).toLocaleDateString('en-IN') : 'Just Now',
+              status: 'Approved & Active',
+              ...a,
+            })),
+            ...extras,
+          ];
+        });
+      }
+      if (Array.isArray(data.technicianKycApplications)) {
+        setTechnicianKycApplications(data.technicianKycApplications);
+      }
+    } catch (_) {}
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    if (isAuthenticated && activeTab === 'kyc') {
+      refreshAdminApplications();
+    } else if (isAuthenticated) {
+      refreshAdminApplications();
+    }
+  }, [isAuthenticated, activeTab, refreshAdminApplications]);
+
+  const pendingTechCount = technicianKycApplications.filter(t => t.adminKycStatus !== 'APPROVED' && t.status !== 'REJECTED').length;
+  const totalKycCount = pendingAgencies.length + pendingTechCount;
 
   const navItems = [
     { id: 'telemetry', label: 'System Core', icon: 'analytics' },
     { id: 'services', label: 'Agency Rates & Offers', icon: 'pest_control' },
-    { id: 'kyc', label: `Agency KYC (${pendingAgencies.length})`, icon: 'how_to_reg', count: pendingAgencies.length },
+    { id: 'kyc', label: `KYC Queue (${totalKycCount})`, icon: 'how_to_reg', count: totalKycCount },
     { id: 'disputes', label: `Disputes (${disputes.length})`, icon: 'gavel', count: disputes.length },
     { id: 'financials', label: 'Settlements & GMV', icon: 'payments' },
   ];
@@ -550,6 +597,9 @@ export default function App() {
               setPendingAgencies={setPendingAgencies}
               approvedAgencies={approvedAgencies}
               setApprovedAgencies={setApprovedAgencies}
+              technicianKycApplications={technicianKycApplications}
+              setTechnicianKycApplications={setTechnicianKycApplications}
+              refreshApplications={refreshAdminApplications}
               showToast={showToast}
               selectedDossier={selectedDossier}
               setSelectedDossier={setSelectedDossier}

@@ -6,6 +6,7 @@ import {
 } from '@pest-free/shared-types';
 import { authenticateRequest, authorizeRole, HttpError } from '../auth/guards.js';
 import { dataStore } from '../common/store.js';
+import { jobsService } from '../common/jobs.service.js';
 
 export const adminController = {
   /**
@@ -322,6 +323,125 @@ export const adminController = {
       success: true,
       services,
       totalServices: services.length,
+    };
+  },
+
+  /**
+   * GET /api/v1/admin/agencies/applications
+   * List pending onboarding and active approved partner agencies (ADMIN only).
+   */
+  async getAgencyApplications(req) {
+    const user = authenticateRequest(req);
+    authorizeRole(user, ['ADMIN']);
+    const { pending, approved, all } = dataStore.listAgencyApplications();
+    const techKyc = dataStore.getKycApplications();
+    return {
+      ok: true,
+      pendingAgencies: pending,
+      approvedAgencies: approved,
+      allAgencies: all,
+      technicianKycApplications: techKyc,
+    };
+  },
+
+  /**
+   * POST /api/v1/admin/agencies/:id/approve
+   * Approves agency, generates unique technician mapping code, and sends formatted SMS + Email alerts.
+   */
+  async approveAgencyApplication(req, id) {
+    const user = authenticateRequest(req);
+    authorizeRole(user, ['ADMIN']);
+
+    const result = dataStore.approveAgencyApplication(id, user.id);
+    if (!result) {
+      throw new HttpError(404, 'APPLICATION_NOT_FOUND', `Agency application ${id} not found`);
+    }
+
+    const { application, agency } = result;
+    const uniqueCode = application.uniqueRegistrationCode;
+
+    const smsBody = `Easy HiCare: Your agency "${application.name}" (GSTIN: ${application.gstin}) is APPROVED. Sign in via Mobile OTP on ${application.phone}. Unique Technician Code: ${uniqueCode}.`;
+    const emailSubject = `Easy HiCare Partner Approved — Unique Agency Code ${uniqueCode}`;
+    const emailBody = [
+      `Dear ${application.owner},`,
+      `Your partner agency "${application.name}" (GSTIN: ${application.gstin}, Reg ID: ${application.license}) has been APPROVED by Easy HiCare Super-Admin.`,
+      `1. Agency Login: Use Mobile Number (${application.phone}) + OTP on the Agency Portal.`,
+      `2. Unique Technician Code: ${uniqueCode}`,
+      `Share ${uniqueCode} with your field technicians so they auto-map to ${application.name} during KYC registration.`,
+    ].join('\n');
+
+    const smsDispatch = await jobsService.dispatchNotification({
+      recipientId: agency?.id || id,
+      channel: 'SMS',
+      destination: application.phone,
+      templateKey: 'AGENCY_APPROVED_SMS',
+      payload: { body: smsBody, uniqueCode, agencyName: application.name },
+      dedupeKey: `agency-approve-sms-${id}-${uniqueCode}`,
+    });
+
+    const emailDispatch = await jobsService.dispatchNotification({
+      recipientId: agency?.id || id,
+      channel: 'EMAIL',
+      destination: application.email,
+      templateKey: 'AGENCY_APPROVED_EMAIL',
+      payload: { subject: emailSubject, body: emailBody, uniqueCode, agencyName: application.name },
+      dedupeKey: `agency-approve-email-${id}-${uniqueCode}`,
+    });
+
+    application.notifications = [
+      {
+        channel: 'SMS',
+        to: application.phone,
+        message: smsBody,
+        sentAt: smsDispatch.notification?.sentAt || new Date().toISOString(),
+      },
+      {
+        channel: 'EMAIL',
+        to: application.email,
+        subject: emailSubject,
+        message: emailBody,
+        sentAt: emailDispatch.notification?.sentAt || new Date().toISOString(),
+      },
+    ];
+
+    return {
+      ok: true,
+      application,
+      agency,
+      notifications: application.notifications,
+      message: `Approved ${application.name} (${uniqueCode}). Sent confirmation SMS & Email.`,
+    };
+  },
+
+  /**
+   * POST /api/v1/admin/agencies/:id/reject
+   */
+  async rejectAgencyApplication(req, id, body = {}) {
+    const user = authenticateRequest(req);
+    authorizeRole(user, ['ADMIN']);
+    const rejected = dataStore.rejectAgencyApplication(id, body.reason || 'Document mismatch', user.id);
+    if (!rejected) {
+      throw new HttpError(404, 'APPLICATION_NOT_FOUND', `Agency application ${id} not found`);
+    }
+    return { ok: true, application: rejected };
+  },
+
+  /**
+   * POST /api/v1/admin/technicians/kyc/:id/verify
+   * Admin KYC approval/rejection for technician dual-approval gate.
+   */
+  async verifyTechnicianKyc(req, id, body = {}) {
+    const user = authenticateRequest(req);
+    authorizeRole(user, ['ADMIN']);
+    const decision = body.decision === 'REJECTED' ? 'REJECTED' : 'APPROVED';
+    const updated = dataStore.updateKycStatus(id, decision, body.reason || null, { actorRole: 'ADMIN' });
+    if (!updated) {
+      throw new HttpError(404, 'APPLICATION_NOT_FOUND', `Technician KYC ${id} not found`);
+    }
+    return {
+      ok: true,
+      application: updated,
+      message: `Technician ${updated.name} Admin KYC marked ${decision}`,
     };
   },
 };

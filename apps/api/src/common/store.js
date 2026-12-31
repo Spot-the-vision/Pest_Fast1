@@ -131,12 +131,58 @@ const agencyProfiles = new Map([
       id: 'agency-hub-8821',
       userId: seedAgencyId,
       name: 'EcoPest Solutions',
+      owner: 'Vikramaditya Roy',
       hubCode: 'PF-HUB-8821',
+      uniqueRegistrationCode: 'EHC-AGY-8821',
       city: 'Bangalore (Central & South)',
       licenseNumber: 'CIB-KA-2021-9921',
       gstin: '29AAECE8821M1Z5',
+      phone: '+918049123456',
+      email: 'agency@ecopest.com',
       hubLocation: { lat: 12.9716, lng: 77.5946 },
       isActive: true,
+      approvedDate: '12 Jan 2024',
+      sla: '98.4%',
+      techs: 18,
+      jobsCompleted: 184,
+      status: 'Approved & Active',
+    },
+  ],
+]);
+
+const agencyApplications = new Map([
+  [
+    'AGY-104',
+    {
+      id: 'AGY-104',
+      name: 'Apex Pest Bangalore',
+      owner: 'Ramesh Naidu',
+      license: 'CIB-KA-2024-419',
+      gstin: '29AABCU9603R1ZM',
+      city: 'Bangalore',
+      phone: '+919845110404',
+      email: 'ops@apexpestblr.in',
+      status: 'Pending Review',
+      uniqueRegistrationCode: null,
+      notifications: [],
+      appliedAt: new Date(Date.now() - 86400000).toISOString(),
+    },
+  ],
+  [
+    'AGY-105',
+    {
+      id: 'AGY-105',
+      name: 'CleanShield NCR',
+      owner: 'Deepak Sharma',
+      license: 'CIB-HR-2023-882',
+      gstin: '06AABCC1234F1Z8',
+      city: 'Gurgaon',
+      phone: '+919811220505',
+      email: 'compliance@cleanshieldncr.in',
+      status: 'Pending Review',
+      uniqueRegistrationCode: null,
+      notifications: [],
+      appliedAt: new Date(Date.now() - 43200000).toISOString(),
     },
   ],
 ]);
@@ -153,6 +199,7 @@ const technicianProfiles = new Map([
       licenseCode: 'CHL-2024-889',
       kycStatus: 'APPROVED',
       isOnDuty: true,
+      activeLoad: 0,
       rating: 4.95,
       completedJobsCount: 428,
       lastKnownLocation: { lat: 12.972, lng: 77.594 },
@@ -163,11 +210,15 @@ const technicianProfiles = new Map([
     {
       id: 'prof-tech-002',
       userId: 'usr-tech-002',
-      agencyId: seedAgencyId,
+      agencyId: 'agency-hub-8821',
+      name: 'Vikram Singh',
       fullName: 'Vikram Singh',
       licenseNumber: 'CIB-KA-9922',
+      kycStatus: 'APPROVED',
       isOnDuty: true,
+      activeLoad: 1,
       rating: 4.8,
+      completedJobsCount: 45,
       completedJobs: 45,
       lastKnownLocation: { lat: 12.93, lng: 77.62 },
     },
@@ -180,13 +231,24 @@ const kycApplications = new Map([
     {
       id: 'kyc-app-201',
       technicianId: 'tech-wrk-201',
+      agencyId: 'agency-hub-8821',
+      agencyName: 'EcoPest Solutions',
+      agencyCode: 'EHC-AGY-8821',
       name: 'Elena Rostova',
       phone: '+91 90000 00001 (Proxy)',
+      email: 'elena.rostova@ecopest.com',
+      city: 'Indiranagar, Bangalore',
       maskedAadhaar: 'XXXX XXXX 8841',
       maskedPan: 'XXXXX8841X',
+      pestLicense: 'PL-KA-2024-8812',
       specialization: 'Termite Drill & Inject',
+      experience: '4 Years',
+      vehicle: 'Electric Scooter',
+      documents: ['Aadhaar_Masked.pdf', 'CIB_Permit.pdf'],
       provider: 'SIGNZY_STUB',
       providerReference: 'SIG-VER-8841-OK',
+      agencyApprovalStatus: 'PENDING',
+      adminKycStatus: 'APPROVED',
       status: 'VERIFIED',
       appliedAt: new Date(Date.now() - 3600000 * 4).toISOString(),
     },
@@ -196,13 +258,24 @@ const kycApplications = new Map([
     {
       id: 'kyc-app-202',
       technicianId: 'tech-wrk-202',
+      agencyId: 'agency-hub-8821',
+      agencyName: 'EcoPest Solutions',
+      agencyCode: 'EHC-AGY-8821',
       name: 'Fatima Shaikh',
       phone: '+91 90000 00002 (Proxy)',
+      email: 'fatima.shaikh@ecopest.com',
+      city: 'Whitefield, Bangalore',
       maskedAadhaar: 'XXXX XXXX 4490',
       maskedPan: 'XXXXX4490X',
+      pestLicense: 'PL-KA-2024-9901',
       specialization: 'Mosquito Bio-Fogging',
+      experience: '2 Years',
+      vehicle: 'Electric Scooter',
+      documents: ['Aadhaar_Masked.pdf', 'CIB_Permit.pdf'],
       provider: 'SIGNZY_STUB',
       providerReference: 'SIG-VER-4490-OK',
+      agencyApprovalStatus: 'PENDING',
+      adminKycStatus: 'PENDING',
       status: 'PENDING',
       appliedAt: new Date(Date.now() - 3600000 * 2).toISOString(),
     },
@@ -823,14 +896,317 @@ export const dataStore = {
 
   getAgencyProfile(userId) {
     for (const a of agencyProfiles.values()) {
-      if (a.userId === userId) return a;
+      if (a.userId === userId || a.id === userId) return a;
+    }
+    return null;
+  },
+
+  resolveAgencyByCode(code) {
+    if (!code) return null;
+    const norm = String(code).trim().toUpperCase();
+    for (const a of agencyProfiles.values()) {
+      if (
+        (a.uniqueRegistrationCode && a.uniqueRegistrationCode.toUpperCase() === norm) ||
+        (a.hubCode && a.hubCode.toUpperCase() === norm)
+      ) {
+        return a;
+      }
+    }
+    return null;
+  },
+
+  listAgencyApplications() {
+    const pending = [];
+    const approved = Array.from(agencyProfiles.values());
+    for (const app of agencyApplications.values()) {
+      if (app.status !== 'APPROVED' && app.status !== 'REJECTED') {
+        pending.push(app);
+      }
+    }
+    return {
+      pending,
+      approved,
+      all: Array.from(agencyApplications.values()),
+    };
+  },
+
+  findAgencyApplication({ phone, id, gstNumber, email } = {}) {
+    const cleanPhone = phone ? phone.replace(/[\s-]/g, '') : null;
+    const cleanGst = gstNumber ? gstNumber.trim().toUpperCase() : null;
+    const cleanEmail = email ? email.trim().toLowerCase() : null;
+
+    if (id && agencyApplications.has(id)) {
+      return agencyApplications.get(id);
+    }
+    for (const app of agencyApplications.values()) {
+      if (cleanPhone && app.phone && app.phone.replace(/[\s-]/g, '') === cleanPhone) return app;
+      if (cleanGst && app.gstin && app.gstin.toUpperCase() === cleanGst) return app;
+      if (cleanEmail && app.email && app.email.toLowerCase() === cleanEmail) return app;
+    }
+    // Check already-approved active agencies (e.g., EcoPest seeded)
+    for (const a of agencyProfiles.values()) {
+      if (cleanPhone && a.phone && a.phone.replace(/[\s-]/g, '') === cleanPhone) {
+        return { ...a, status: 'APPROVED' };
+      }
+    }
+    return null;
+  },
+
+  createAgencyApplication({ agencyName, ownerName, gstNumber, registrationId, city, phone, email }) {
+    const cleanPhone = phone.replace(/[\s-]/g, '');
+    const cleanGst = gstNumber.trim().toUpperCase();
+    const existing = this.findAgencyApplication({ phone: cleanPhone, gstNumber: cleanGst });
+    if (existing && existing.status !== 'REJECTED') {
+      return { duplicate: true, application: existing };
+    }
+
+    const id = `AGY-${Math.floor(200 + Math.random() * 799)}`;
+    const app = {
+      id,
+      name: agencyName.trim(),
+      owner: ownerName.trim(),
+      license: registrationId.trim(),
+      gstin: cleanGst,
+      city: city.trim(),
+      phone: cleanPhone,
+      email: email.trim().toLowerCase(),
+      status: 'Pending Review',
+      uniqueRegistrationCode: null,
+      notifications: [],
+      appliedAt: new Date().toISOString(),
+    };
+
+    agencyApplications.set(id, app);
+    this.recordAuditLog({
+      actorRole: 'AGENCY',
+      action: 'AGENCY_APPLIED',
+      targetType: 'AGENCY_APPLICATION',
+      targetId: id,
+      details: { name: app.name, gstin: app.gstin, phone: app.phone },
+    });
+    return { duplicate: false, application: app };
+  },
+
+  approveAgencyApplication(id, adminId = 'usr-admin-001') {
+    const app = agencyApplications.get(id);
+    if (!app) return null;
+
+    if (app.status === 'APPROVED' && app.uniqueRegistrationCode) {
+      const existingAgency = Array.from(agencyProfiles.values()).find((a) => a.applicationId === id);
+      return { application: app, agency: existingAgency || null, alreadyApproved: true };
+    }
+
+    const codeSuffix = String(Math.floor(1000 + Math.random() * 8999));
+    const uniqueRegistrationCode = `EHC-AGY-${codeSuffix}`;
+    const agencyId = `agency-${id.toLowerCase()}`;
+    const hubCode = `PF-HUB-${codeSuffix}`;
+    const now = new Date().toISOString();
+
+    let user = this.findUserByPhone(app.phone, 'AGENCY') || this.findUserByEmail(app.email, 'AGENCY');
+    if (!user) {
+      user = this.createUser({
+        email: app.email,
+        phone: app.phone,
+        passwordHash: hashPassword('password123'),
+        role: 'AGENCY',
+      });
+    } else {
+      user.phone = app.phone;
+      user.email = app.email;
+      user.status = 'ACTIVE';
+    }
+
+    const agencyProfile = {
+      id: agencyId,
+      applicationId: id,
+      userId: user.id,
+      name: app.name,
+      owner: app.owner,
+      hubCode,
+      uniqueRegistrationCode,
+      city: app.city,
+      licenseNumber: app.license,
+      gstin: app.gstin,
+      phone: app.phone,
+      email: app.email,
+      hubLocation: { lat: 12.9716, lng: 77.5946 },
+      isActive: true,
+      approvedDate: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
+      sla: '100.0%',
+      techs: 0,
+      jobsCompleted: 0,
+      status: 'Approved & Active',
+    };
+    agencyProfiles.set(user.id, agencyProfile);
+
+    // Clone default catalog entries for the new agency
+    for (const s of defaultServices) {
+      const clonedId = `${s.id}-${agencyId}`;
+      if (!serviceCatalog.has(clonedId)) {
+        serviceCatalog.set(clonedId, { ...s, id: clonedId, agencyId });
+      }
+    }
+
+    app.status = 'APPROVED';
+    app.uniqueRegistrationCode = uniqueRegistrationCode;
+    app.agencyId = agencyId;
+    app.approvedAt = now;
+    app.approvedBy = adminId;
+
+    this.recordAuditLog({
+      actorId: adminId,
+      actorRole: 'ADMIN',
+      action: 'AGENCY_APPROVED',
+      targetType: 'AGENCY',
+      targetId: agencyId,
+      details: { applicationId: id, uniqueRegistrationCode, gstin: app.gstin },
+    });
+
+    return { application: app, agency: agencyProfile };
+  },
+
+  rejectAgencyApplication(id, reason = 'Document verification failed', adminId = 'usr-admin-001') {
+    const app = agencyApplications.get(id);
+    if (!app) return null;
+    app.status = 'REJECTED';
+    app.rejectionReason = reason;
+    app.rejectedAt = new Date().toISOString();
+    this.recordAuditLog({
+      actorId: adminId,
+      actorRole: 'ADMIN',
+      action: 'AGENCY_REJECTED',
+      targetType: 'AGENCY_APPLICATION',
+      targetId: id,
+      details: { reason },
+    });
+    return app;
+  },
+
+  updateCustomerProfileDetails(userId, { name, email }) {
+    const user = users.get(userId);
+    if (user && email) {
+      user.email = email.trim().toLowerCase();
+    }
+    const profile = this.getCustomerProfile(userId);
+    if (name && name.trim()) {
+      profile.fullName = name.trim();
+      profile.maskedName = `${profile.fullName[0]}***`;
+    }
+    if (email && email.trim()) {
+      profile.email = email.trim().toLowerCase();
+    }
+    return profile;
+  },
+
+  listAgencyWorkers(agencyId = null) {
+    const list = [];
+    for (const t of technicianProfiles.values()) {
+      const isApproved = !t.kycStatus || t.kycStatus === 'APPROVED';
+      if (isApproved && (!agencyId || t.agencyId === agencyId)) {
+        list.push(t);
+      }
+    }
+    return list;
+  },
+
+  createWorkerRegistration(data) {
+    const agency = this.resolveAgencyByCode(data.agencyCode);
+    if (!agency) {
+      return { success: false, reason: 'INVALID_AGENCY_CODE' };
+    }
+    const cleanPhone = data.phone.replace(/[\s-]/g, '');
+    const cleanEmail = data.email.trim().toLowerCase();
+    const existingApp = this.getWorkerApplicationByPhone(cleanPhone);
+    if (existingApp && existingApp.status !== 'REJECTED') {
+      return { success: true, duplicate: true, application: existingApp, agency };
+    }
+
+    let user = this.findUserByPhone(cleanPhone, 'WORKER');
+    if (!user) {
+      user = this.createUser({
+        email: cleanEmail,
+        phone: cleanPhone,
+        passwordHash: hashPassword(String(data.pin)),
+        role: 'WORKER',
+      });
+    } else {
+      user.email = cleanEmail;
+      user.passwordHash = hashPassword(String(data.pin));
+    }
+    user.status = 'PENDING_KYC';
+
+    const techId = `tech-${crypto.randomUUID().slice(0, 8)}`;
+    const techProfile = {
+      id: techId,
+      userId: user.id,
+      agencyId: agency.id,
+      agencyName: agency.name,
+      agencyCode: agency.uniqueRegistrationCode || agency.hubCode,
+      name: data.fullName.trim(),
+      fullName: data.fullName.trim(),
+      email: cleanEmail,
+      phone: cleanPhone,
+      proxyPhone: '+91 80 4912 3456 (Proxy)',
+      city: data.city.trim(),
+      specialization: data.specialization.trim(),
+      experience: data.experience || '1 Year',
+      vehicle: data.vehicle || 'Two-Wheeler',
+      licenseCode: data.pestLicense.trim(),
+      kycStatus: 'PENDING',
+      isOnDuty: false,
+      activeLoad: 0,
+      rating: 5.0,
+      completedJobsCount: 0,
+      lastKnownLocation: { lat: 12.95, lng: 77.60 },
+    };
+    technicianProfiles.set(user.id, techProfile);
+
+    const kycId = `kyc-${crypto.randomUUID().slice(0, 8)}`;
+    const app = {
+      id: kycId,
+      technicianId: techId,
+      userId: user.id,
+      agencyId: agency.id,
+      agencyName: agency.name,
+      agencyCode: agency.uniqueRegistrationCode || agency.hubCode,
+      name: data.fullName.trim(),
+      phone: cleanPhone,
+      email: cleanEmail,
+      city: data.city.trim(),
+      specialization: data.specialization.trim(),
+      experience: data.experience || '1 Year',
+      vehicle: data.vehicle || 'Two-Wheeler',
+      maskedAadhaar: `XXXX XXXX ${data.aadhaarLast4}`,
+      maskedPan: `XXXXX${String(data.panLast4).slice(-4).toUpperCase()}X`,
+      pestLicense: data.pestLicense.trim(),
+      policeRef: data.policeRef || 'PV-SUBMITTED',
+      documents: data.documentNames && data.documentNames.length > 0 ? data.documentNames : ['Aadhaar_Masked_Token', 'CIB_Permit_Doc'],
+      provider: 'SIGNZY_STUB',
+      providerReference: `SIG-${kycId.toUpperCase()}`,
+      agencyApprovalStatus: 'PENDING',
+      adminKycStatus: 'PENDING',
+      status: 'PENDING',
+      appliedAt: new Date().toISOString(),
+    };
+    kycApplications.set(kycId, app);
+
+    return { success: true, application: app, technician: techProfile, agency };
+  },
+
+  getWorkerApplicationByPhone(phone) {
+    if (!phone) return null;
+    const cleanPhone = phone.replace(/[\s-]/g, '');
+    for (const app of kycApplications.values()) {
+      if (app.phone && app.phone.replace(/[\s-]/g, '') === cleanPhone) {
+        return app;
+      }
     }
     return null;
   },
 
   getTechnicianProfile(userId) {
     for (const t of technicianProfiles.values()) {
-      if (t.userId === userId) return t;
+      if (t.userId === userId || t.id === userId) return t;
     }
     return null;
   },
@@ -846,20 +1222,63 @@ export const dataStore = {
   },
 
   // KYC
-  getKycApplications() {
-    return Array.from(kycApplications.values());
+  getKycApplications(agencyId = null) {
+    const all = Array.from(kycApplications.values());
+    if (!agencyId) return all;
+    return all.filter((a) => !a.agencyId || a.agencyId === agencyId);
   },
 
   getKycApplicationById(id) {
     return kycApplications.get(id) || null;
   },
 
-  updateKycStatus(id, status, reason = null) {
+  updateKycStatus(id, status, reason = null, { actorRole = 'AGENCY' } = {}) {
     const app = kycApplications.get(id);
     if (!app) return null;
-    app.status = status;
-    if (reason) app.rejectionReason = reason;
-    app.reviewedAt = new Date().toISOString();
+    const now = new Date().toISOString();
+
+    if (actorRole === 'ADMIN') {
+      app.adminKycStatus = status;
+    } else {
+      app.agencyApprovalStatus = status;
+    }
+
+    if (status === 'REJECTED') {
+      app.status = 'REJECTED';
+      if (reason) app.rejectionReason = reason;
+    } else if (status === 'APPROVED') {
+      if (app.agencyApprovalStatus === 'APPROVED' && app.adminKycStatus === 'APPROVED') {
+        app.status = 'APPROVED';
+      } else if (app.agencyApprovalStatus === 'APPROVED') {
+        app.status = 'AGENCY_APPROVED';
+      } else if (app.adminKycStatus === 'APPROVED') {
+        app.status = 'ADMIN_VERIFIED';
+      } else {
+        app.status = 'PENDING';
+      }
+    } else {
+      app.status = status;
+    }
+    app.reviewedAt = now;
+
+    // Activate technician only when BOTH Agency approval AND Admin KYC verification are APPROVED
+    if (app.agencyApprovalStatus === 'APPROVED' && app.adminKycStatus === 'APPROVED') {
+      const tech = this.getTechnicianProfile(app.userId || app.technicianId);
+      if (tech) {
+        tech.kycStatus = 'APPROVED';
+        tech.isOnDuty = true;
+      }
+      if (app.userId && users.has(app.userId)) {
+        users.get(app.userId).status = 'ACTIVE';
+      }
+      // Increment approved agency technician counter if dynamically onboarded
+      const agy = Array.from(agencyProfiles.values()).find((a) => a.id === app.agencyId);
+      if (agy && !app._countedInAgency) {
+        agy.techs = (agy.techs || 0) + 1;
+        app._countedInAgency = true;
+      }
+    }
+
     return app;
   },
 

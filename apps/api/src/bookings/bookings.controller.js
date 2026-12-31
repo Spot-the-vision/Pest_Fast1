@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { BookingCreateSchema, BookingApproveSchema } from '@pest-free/shared-types';
+import { allocateTechnicianForSlot } from '@pest-free/shared-utils';
 import { authenticateRequest, authorizeRole, HttpError } from '../auth/guards.js';
 import { dataStore } from '../common/store.js';
 import { calculateServerPrice, generateBookingReference } from './pricing.service.js';
@@ -284,7 +285,15 @@ export const bookingsController = {
       );
     }
 
-    const updated = dataStore.assignTechnician(booking.id, workerId, {
+    let resolvedWorkerId = workerId;
+    let allocation = null;
+    if (resolvedWorkerId === 'AUTO') {
+      const pool = dataStore.listAgencyWorkers(booking.agencyId);
+      allocation = allocateTechnicianForSlot(pool, booking);
+      resolvedWorkerId = allocation.recommendedWorker?.id || 'tech-wrk-101';
+    }
+
+    const updated = dataStore.assignTechnician(booking.id, resolvedWorkerId, {
       actorId: user.id,
       actorRole: user.role,
     });
@@ -292,6 +301,7 @@ export const bookingsController = {
     const response = {
       ok: true,
       booking: updated,
+      allocation,
       message: 'Booking approved and field technician assigned successfully',
     };
 

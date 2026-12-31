@@ -52,8 +52,16 @@ export const profilesController = {
 
   async getKycApplications(req) {
     authorizeRole(req, ['AGENCY', 'ADMIN']);
-    const applications = dataStore.getKycApplications();
+    const agencyId = req.user.role === 'AGENCY' ? (req.user.agencyId || dataStore.getAgencyProfile(req.user.id)?.id || 'agency-hub-8821') : null;
+    const applications = dataStore.getKycApplications(agencyId);
     return { ok: true, applications };
+  },
+
+  async getAgencyWorkers(req) {
+    authorizeRole(req, ['AGENCY', 'ADMIN']);
+    const agencyId = req.user.role === 'AGENCY' ? (req.user.agencyId || dataStore.getAgencyProfile(req.user.id)?.id || 'agency-hub-8821') : null;
+    const workers = dataStore.listAgencyWorkers(agencyId);
+    return { ok: true, workers };
   },
 
   async getKycApplicationById(req, id) {
@@ -67,17 +75,26 @@ export const profilesController = {
 
   async approveKycApplication(req, id) {
     authorizeRole(req, ['AGENCY', 'ADMIN']);
-    const updated = dataStore.updateKycStatus(id, 'APPROVED');
+    const actorRole = req.user.role === 'ADMIN' ? 'ADMIN' : 'AGENCY';
+    const updated = dataStore.updateKycStatus(id, 'APPROVED', null, { actorRole });
     if (!updated) {
       throw new HttpError(404, 'APPLICATION_NOT_FOUND', 'KYC application not found');
     }
-    return { ok: true, message: 'Technician KYC approved and certified for field dispatch', application: updated };
+    return {
+      ok: true,
+      message:
+        updated.agencyApprovalStatus === 'APPROVED' && updated.adminKycStatus === 'APPROVED'
+          ? 'Technician KYC fully verified and certified for field dispatch'
+          : 'Agency approval recorded; awaiting Super-Admin KYC verification',
+      application: updated,
+    };
   },
 
   async rejectKycApplication(req, id, body = {}) {
     authorizeRole(req, ['AGENCY', 'ADMIN']);
+    const actorRole = req.user.role === 'ADMIN' ? 'ADMIN' : 'AGENCY';
     const reason = body.reason || 'Document mismatch during biometric verification';
-    const updated = dataStore.updateKycStatus(id, 'REJECTED', reason);
+    const updated = dataStore.updateKycStatus(id, 'REJECTED', reason, { actorRole });
     if (!updated) {
       throw new HttpError(404, 'APPLICATION_NOT_FOUND', 'KYC application not found');
     }

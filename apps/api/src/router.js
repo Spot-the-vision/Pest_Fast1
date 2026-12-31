@@ -57,8 +57,45 @@ export async function routeRequest(req, body = {}, meta = {}) {
     return authController.workerLogin(body, meta);
   }
 
+  if (path === '/api/v1/auth/worker/register' && method === 'POST') {
+    return authController.registerWorker(body);
+  }
+
+  if (path === '/api/v1/auth/worker/application-status' && method === 'GET') {
+    return authController.getWorkerApplicationStatus(req);
+  }
+
+  if (path === '/api/v1/auth/worker/otp' && method === 'POST') {
+    return authController.requestWorkerOtp(body);
+  }
+
+  if (path === '/api/v1/auth/worker/verify-otp' && method === 'POST') {
+    return authController.verifyWorkerOtp(body, meta);
+  }
+
   if (path === '/api/v1/auth/agency/login' && method === 'POST') {
     return authController.agencyLogin(body, meta);
+  }
+
+  if (path === '/api/v1/auth/agency/register' && method === 'POST') {
+    return authController.registerAgency(body);
+  }
+
+  if (path === '/api/v1/auth/agency/application-status' && method === 'GET') {
+    return authController.getAgencyApplicationStatus(req);
+  }
+
+  if (path === '/api/v1/auth/agency/otp' && method === 'POST') {
+    return authController.requestAgencyOtp(body);
+  }
+
+  if (path === '/api/v1/auth/agency/verify-otp' && method === 'POST') {
+    return authController.verifyAgencyOtp(body, meta);
+  }
+
+  const agencyResolveCodeMatch = path.match(/^\/api\/v1\/agencies\/resolve-code\/([^/]+)$/);
+  if (agencyResolveCodeMatch && method === 'GET') {
+    return authController.resolveAgencyCode(decodeURIComponent(agencyResolveCodeMatch[1]));
   }
 
   if (path === '/api/v1/auth/admin/login' && method === 'POST') {
@@ -97,6 +134,10 @@ export async function routeRequest(req, body = {}, meta = {}) {
 
   if (path === '/api/v1/agency/kyc/applications' && method === 'GET') {
     return profilesController.getKycApplications(req);
+  }
+
+  if (path === '/api/v1/agency/workers' && method === 'GET') {
+    return profilesController.getAgencyWorkers(req);
   }
 
   const kycApproveMatch = path.match(/^\/api\/v1\/agency\/kyc\/applications\/([^/]+)\/approve$/);
@@ -386,6 +427,25 @@ export async function routeRequest(req, body = {}, meta = {}) {
 
   if (path === '/api/v1/admin/services' && method === 'GET') {
     return adminController.getServicesAudit(req);
+  }
+
+  if (path === '/api/v1/admin/agencies/applications' && method === 'GET') {
+    return adminController.getAgencyApplications(req);
+  }
+
+  const adminAgencyApproveMatch = path.match(/^\/api\/v1\/admin\/agencies\/([^/]+)\/approve$/);
+  if (adminAgencyApproveMatch && method === 'POST') {
+    return adminController.approveAgencyApplication(req, adminAgencyApproveMatch[1]);
+  }
+
+  const adminAgencyRejectMatch = path.match(/^\/api\/v1\/admin\/agencies\/([^/]+)\/reject$/);
+  if (adminAgencyRejectMatch && method === 'POST') {
+    return adminController.rejectAgencyApplication(req, adminAgencyRejectMatch[1], body);
+  }
+
+  const adminTechKycVerifyMatch = path.match(/^\/api\/v1\/admin\/technicians\/kyc\/([^/]+)\/verify$/);
+  if (adminTechKycVerifyMatch && method === 'POST') {
+    return adminController.verifyTechnicianKyc(req, adminTechKycVerifyMatch[1], body);
   }
 
   throw new HttpError(404, 'ROUTE_NOT_FOUND', `Cannot ${method} ${path}`);

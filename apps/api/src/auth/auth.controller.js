@@ -1,4 +1,10 @@
-import { PhoneSchema, CustomerAuthSchema, CustomerOtpVerifySchema } from '@pest-free/shared-types';
+import {
+  PhoneSchema,
+  CustomerAuthSchema,
+  CustomerOtpVerifySchema,
+  AgencyRegisterSchema,
+  WorkerRegisterSchema,
+} from '@pest-free/shared-types';
 import { signJwt, generateNumericCode, verifyPassword, AUDIENCE_MAP } from './token.js';
 import { authenticateRequest, HttpError } from './guards.js';
 import { dataStore } from '../common/store.js';
@@ -45,7 +51,7 @@ export const authController = {
       throw new HttpError(400, 'INVALID_INPUT', parsed.error.issues[0]?.message || 'Invalid OTP code format');
     }
 
-    const { phone, otp } = parsed.data;
+    const { phone, otp, name, email } = parsed.data;
     const result = dataStore.verifyOtpChallenge(phone, 'CUSTOMER_LOGIN', otp);
     if (!result.success) {
       if (result.reason === 'OTP_EXPIRED') {
@@ -60,16 +66,19 @@ export const authController = {
     // Find or create customer user
     let user = dataStore.findUserByPhone(phone, 'CUSTOMER');
     if (!user) {
-      user = dataStore.createUser({ phone, role: 'CUSTOMER' });
+      user = dataStore.createUser({ phone, email: email || null, role: 'CUSTOMER' });
     }
 
-    const profile = dataStore.getCustomerProfile(user.id);
+    const profile = (name || email)
+      ? dataStore.updateCustomerProfileDetails(user.id, { name, email })
+      : dataStore.getCustomerProfile(user.id);
     const { session, refreshToken } = dataStore.createSession(user.id, 'CUSTOMER', meta);
 
     const token = signJwt(
       {
         sub: user.id,
         phone: user.phone,
+        email: user.email,
         role: 'CUSTOMER',
         aud: AUDIENCE_MAP.CUSTOMER,
         profileId: profile.id,
@@ -85,6 +94,7 @@ export const authController = {
       user: {
         id: user.id,
         phone: user.phone,
+        email: user.email,
         role: user.role,
         profile,
       },
@@ -118,8 +128,12 @@ export const authController = {
       throw new HttpError(401, 'INVALID_CREDENTIALS', 'Invalid technician phone or credentials');
     }
 
-    dataStore.resetFailedLogin(user.id);
     const techProfile = dataStore.getTechnicianProfile(user.id);
+    if (techProfile && techProfile.kycStatus && techProfile.kycStatus !== 'APPROVED') {
+      throw new HttpError(403, 'KYC_PENDING_APPROVAL', 'Your application is waiting for Agency approval and Admin KYC verification.');
+    }
+
+    dataStore.resetFailedLogin(user.id);
     const { session, refreshToken } = dataStore.createSession(user.id, 'WORKER', meta);
 
     const token = signJwt(
@@ -135,6 +149,264 @@ export const authController = {
       15 * 60
     );
 
+    return {
+      ok: true,
+      token,
+      refreshToken,
+      user: {
+        id: user.id,
+        phone: user.phone,
+        role: user.role,
+        technician: techProfile,
+      },
+    };
+  },
+
+  /**
+   * Agency Join / Registration (Submits GSTIN, Name & Reg ID to Admin for Approval)
+   * POST /api/v1/auth/agency/register
+   */
+  async registerAgency(body) {
+    const parsed = AgencyRegisterSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new HttpError(400, 'INVALID_INPUT', parsed.error.issues[0]?.message || 'Invalid agency registration fields');
+    }
+    const res = dataStore.createAgencyApplication(parsed.data);
+    return {
+      ok: true,
+      duplicate: res.duplicate,
+      message: res.duplicate
+        ? 'An application with this GSTIN or mobile number already exists.'
+        : 'Agency onboarding application submitted to Super-Admin for approval.',
+      application: res.application,
+    };
+  },
+
+  /**
+   * Check Agency Application Approval Status + Notification Receipts
+   * GET /api/v1/auth/agency/application-status
+   */
+  async getAgencyApplicationStatus(req) {
+    const { phone, id, gstNumber, email } = req.query || {};
+    const app = dataStore.findAgencyApplication({ phone, id, gstNumber, email });
+    if (!app) {
+      throw new HttpError(404, 'APPLICATION_NOT_FOUND', 'No agency onboarding application found.');
+    }
+    return {
+      ok: true,
+      application: app,
+    };
+  },
+
+  /**
+   * Request Agency Mobile Login OTP (Requires Admin Approval First)
+   * POST /api/v1/auth/agency/otp
+   */
+  async requestAgencyOtp(body) {
+    const parsed = CustomerAuthSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new HttpError(400, 'INVALID_INPUT', parsed.error.issues[0]?.message || 'Invalid mobile number (+91XXXXXXXXXX)');
+    }
+    const { phone } = parsed.data;
+    const user = dataStore.findUserByPhone(phone, 'AGENCY');
+    if (!user) {
+      const app = dataStore.findAgencyApplication({ phone });
+      if (app && app.status !== 'APPROVED') {
+        throw new HttpError(403, 'AGENCY_PENDING_APPROVAL', `Agency "${app.name}" is awaiting Super-Admin approval.`);
+      }
+      throw new HttpError(404, 'AGENCY_NOT_FOUND', 'No approved agency registered with this mobile number.');
+    }
+
+    const otpCode = generateNumericCode(4);
+    dataStore.createOtpChallenge(phone, 'AGENCY_LOGIN', otpCode);
+    const isDev = process.env.NODE_ENV !== 'production' || process.env.DEMO_MODE === 'true';
+
+    return {
+      ok: true,
+      message: 'Agency login OTP dispatched via SMS',
+      phone: maskPhone(phone),
+      demoOtp: isDev ? otpCode : undefined,
+    };
+  },
+
+  /**
+   * Verify Agency Mobile OTP & Issue Agency JWT
+   * POST /api/v1/auth/agency/verify-otp
+   */
+  async verifyAgencyOtp(body, meta = {}) {
+    const parsed = CustomerOtpVerifySchema.safeParse(body);
+    if (!parsed.success) {
+      throw new HttpError(400, 'INVALID_INPUT', parsed.error.issues[0]?.message || 'Invalid phone or OTP format');
+    }
+    const { phone, otp } = parsed.data;
+    const result = dataStore.verifyOtpChallenge(phone, 'AGENCY_LOGIN', otp);
+    if (!result.success) {
+      throw new HttpError(400, 'INVALID_OTP', 'Invalid or expired OTP verification code');
+    }
+    const user = dataStore.findUserByPhone(phone, 'AGENCY');
+    if (!user) {
+      throw new HttpError(404, 'AGENCY_NOT_FOUND', 'Approved agency account not found');
+    }
+    const agencyProfile = dataStore.getAgencyProfile(user.id);
+    const { refreshToken } = dataStore.createSession(user.id, 'AGENCY', meta);
+
+    const token = signJwt(
+      {
+        sub: user.id,
+        email: user.email,
+        phone: user.phone,
+        role: 'AGENCY',
+        aud: AUDIENCE_MAP.AGENCY,
+        agencyId: agencyProfile?.id || null,
+      },
+      undefined,
+      15 * 60
+    );
+
+    return {
+      ok: true,
+      token,
+      refreshToken,
+      user: {
+        id: user.id,
+        email: user.email,
+        phone: user.phone,
+        role: user.role,
+        agency: agencyProfile,
+      },
+    };
+  },
+
+  /**
+   * Resolve Unique Agency Registration Code (Used During Technician Signup)
+   * GET /api/v1/agencies/resolve-code/:code
+   */
+  async resolveAgencyCode(code) {
+    const agency = dataStore.resolveAgencyByCode(code);
+    if (!agency) {
+      throw new HttpError(404, 'INVALID_AGENCY_CODE', 'No active approved agency matches this unique registration code.');
+    }
+    return {
+      ok: true,
+      agency: {
+        id: agency.id,
+        name: agency.name,
+        city: agency.city,
+        uniqueRegistrationCode: agency.uniqueRegistrationCode,
+        hubCode: agency.hubCode,
+      },
+    };
+  },
+
+  /**
+   * Technician Registration (Maps via Agency Code -> Enters Agency + Admin Dual KYC Queue)
+   * POST /api/v1/auth/worker/register
+   */
+  async registerWorker(body) {
+    const parsed = WorkerRegisterSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new HttpError(400, 'INVALID_INPUT', parsed.error.issues[0]?.message || 'Invalid technician registration details');
+    }
+    const res = dataStore.createWorkerRegistration(parsed.data);
+    if (!res.success) {
+      throw new HttpError(400, res.reason || 'INVALID_AGENCY_CODE', 'Invalid or unapproved Agency Unique Registration Code.');
+    }
+    return {
+      ok: true,
+      duplicate: Boolean(res.duplicate),
+      message: `Application submitted under ${res.agency.name}. Waiting for Agency & Admin KYC approval.`,
+      application: res.application,
+      agency: {
+        id: res.agency.id,
+        name: res.agency.name,
+        uniqueRegistrationCode: res.agency.uniqueRegistrationCode,
+      },
+    };
+  },
+
+  /**
+   * Check Technician Dual Approval (Agency + Admin KYC) Status
+   * GET /api/v1/auth/worker/application-status
+   */
+  async getWorkerApplicationStatus(req) {
+    const phone = req.query?.phone;
+    if (!phone) {
+      throw new HttpError(400, 'MISSING_PARAM', 'Mobile number is required');
+    }
+    const app = dataStore.getWorkerApplicationByPhone(phone);
+    if (!app) {
+      throw new HttpError(404, 'APPLICATION_NOT_FOUND', 'No technician onboarding application found for this mobile number.');
+    }
+    return {
+      ok: true,
+      application: app,
+    };
+  },
+
+  /**
+   * Request Technician Mobile OTP Login
+   * POST /api/v1/auth/worker/otp
+   */
+  async requestWorkerOtp(body) {
+    const parsed = CustomerAuthSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new HttpError(400, 'INVALID_INPUT', parsed.error.issues[0]?.message || 'Invalid mobile number format');
+    }
+    const { phone } = parsed.data;
+    const user = dataStore.findUserByPhone(phone, 'WORKER');
+    if (!user) {
+      throw new HttpError(404, 'WORKER_NOT_FOUND', 'No technician registered with this mobile number.');
+    }
+    const techProfile = dataStore.getTechnicianProfile(user.id);
+    if (techProfile && techProfile.kycStatus && techProfile.kycStatus !== 'APPROVED') {
+      throw new HttpError(403, 'KYC_PENDING_APPROVAL', 'Your technician application is awaiting Agency and Admin KYC approval.');
+    }
+    const otpCode = generateNumericCode(4);
+    dataStore.createOtpChallenge(phone, 'WORKER_LOGIN', otpCode);
+    const isDev = process.env.NODE_ENV !== 'production' || process.env.DEMO_MODE === 'true';
+    return {
+      ok: true,
+      message: 'Technician OTP dispatched via SMS',
+      phone: maskPhone(phone),
+      demoOtp: isDev ? otpCode : undefined,
+    };
+  },
+
+  /**
+   * Verify Technician Mobile OTP & Issue Worker JWT
+   * POST /api/v1/auth/worker/verify-otp
+   */
+  async verifyWorkerOtp(body, meta = {}) {
+    const parsed = CustomerOtpVerifySchema.safeParse(body);
+    if (!parsed.success) {
+      throw new HttpError(400, 'INVALID_INPUT', parsed.error.issues[0]?.message || 'Invalid phone or OTP format');
+    }
+    const { phone, otp } = parsed.data;
+    const result = dataStore.verifyOtpChallenge(phone, 'WORKER_LOGIN', otp);
+    if (!result.success) {
+      throw new HttpError(400, 'INVALID_OTP', 'Invalid or expired OTP code');
+    }
+    const user = dataStore.findUserByPhone(phone, 'WORKER');
+    if (!user) {
+      throw new HttpError(404, 'WORKER_NOT_FOUND', 'Technician not found');
+    }
+    const techProfile = dataStore.getTechnicianProfile(user.id);
+    if (techProfile && techProfile.kycStatus && techProfile.kycStatus !== 'APPROVED') {
+      throw new HttpError(403, 'KYC_PENDING_APPROVAL', 'Your technician application is awaiting Agency and Admin KYC approval.');
+    }
+    const { refreshToken } = dataStore.createSession(user.id, 'WORKER', meta);
+    const token = signJwt(
+      {
+        sub: user.id,
+        phone: user.phone,
+        role: 'WORKER',
+        aud: AUDIENCE_MAP.WORKER,
+        technicianId: techProfile?.id || null,
+        agencyId: techProfile?.agencyId || null,
+      },
+      undefined,
+      15 * 60
+    );
     return {
       ok: true,
       token,

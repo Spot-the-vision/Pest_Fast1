@@ -251,6 +251,9 @@ export const useAppStore = create((set, get) => ({
         planLabel: plan.name,
         warrantyDays: plan.warrantyDays,
         dispatchMode: formData.dispatchMode,
+        customerName: formData.customerName || 'Aarav Sharma',
+        customerEmail: formData.customerEmail || '',
+        customerPhone: formData.customerPhone || '+919840211982',
         address: formData.address,
         note: formData.note ?? '',
         slot: formData.slot,
@@ -263,14 +266,21 @@ export const useAppStore = create((set, get) => ({
         reviewComment: '',
       };
 
+      const rawName = (formData.customerName || 'Aarav Sharma').trim();
+      const maskedName = rawName.includes(' ')
+        ? `${rawName.split(' ')[0]} ${rawName.split(' ').slice(-1)[0][0]}.`
+        : `${rawName[0]}***`;
+      const rawPhone = String(formData.customerPhone || '+919840211982');
+      const maskedPhone = rawPhone.length >= 4 ? `+91-XXX-XXX-${rawPhone.slice(-4)}` : '+91-XXX-XXX-0000';
+
       const incomingJob = {
         bookingId: booking.id,
         area: formData.address.split(',').slice(-2).join(', ').trim() || 'Jayanagar 4th Block',
         pestLabel: booking.pestLabel,
         sizeLabel: booking.sizeLabel,
         planLabel: booking.planLabel,
-        maskedName: 'Aarav S.',
-        maskedPhone: '+91-984-XXX-3210',
+        maskedName,
+        maskedPhone,
         slot: booking.slot,
         coords: customerCoords,
         payout: Math.round(priceCalc.total * 0.55),

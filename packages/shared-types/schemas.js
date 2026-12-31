@@ -20,6 +20,35 @@ export const CustomerAuthSchema = z.object({
 export const CustomerOtpVerifySchema = z.object({
   phone: PhoneSchema,
   otp: z.string().regex(/^\d{4}$/, 'OTP must be 4 digits'),
+  name: z.string().min(2, 'Full name must be at least 2 characters').optional(),
+  email: z.string().email('Valid email address is required').optional(),
+});
+
+export const AgencyRegisterSchema = z.object({
+  agencyName: z.string().min(2, 'Agency name is required'),
+  ownerName: z.string().min(2, 'Owner / director name is required'),
+  gstNumber: z.string().min(10, 'Valid GSTIN / GST number is required').max(20),
+  registrationId: z.string().min(3, 'Business / CIB registration ID is required'),
+  city: z.string().min(2, 'Operating city / hub is required'),
+  phone: PhoneSchema,
+  email: z.string().email('Valid email address is required'),
+});
+
+export const WorkerRegisterSchema = z.object({
+  phone: PhoneSchema,
+  fullName: z.string().min(2, 'Full name is required'),
+  email: z.string().email('Valid email address is required'),
+  city: z.string().min(2, 'Operating city / zone is required'),
+  specialization: z.string().min(2, 'Specialization is required'),
+  experience: z.string().optional().default('1 Year'),
+  vehicle: z.string().optional().default('Two-Wheeler'),
+  pin: z.string().regex(/^\d{4}$/, 'Field PIN must be 4 digits'),
+  agencyCode: z.string().min(4, 'Unique Agency Registration Code is required'),
+  aadhaarLast4: z.string().regex(/^\d{4}$/, 'Last 4 digits of Aadhaar are required'),
+  panLast4: z.string().min(4, 'Masked PAN reference is required').max(10),
+  pestLicense: z.string().min(3, 'CIB&RC / Pest license ID is required'),
+  policeRef: z.string().optional().default(''),
+  documentNames: z.array(z.string()).optional().default([]),
 });
 
 export const BookingCreateSchema = z.object({

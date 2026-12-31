@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { useAppStore } from './lib/api/store.js';
 import { answerWorkerSafetyQuestion } from './lib/api/index.js';
-import { httpClient } from '@pest-free/api-client';
+import { auth, httpClient } from '@pest-free/api-client';
 
 import WorkerOverviewSection from './pages/WorkerOverviewSection.jsx';
 import ActiveJobWorkspaceSection from './pages/ActiveJobWorkspaceSection.jsx';
@@ -106,52 +106,263 @@ function ModalDialog({ open, onClose, title, icon: Icon, danger, children }) {
   );
 }
 
+function normalizeWorkerPhone(raw) {
+  const digits = String(raw || '').replace(/\D/g, '');
+  if (digits.length === 10 && /^[6-9]/.test(digits)) return `+91${digits}`;
+  if (digits.length === 12 && digits.startsWith('91') && /^[6-9]/.test(digits.slice(2))) return `+${digits}`;
+  return String(raw || '').trim();
+}
+
 function WorkerLogin({ onLogin }) {
   const isDemo = Boolean(typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.DEV && import.meta.env.VITE_DEMO_MODE === 'true');
+  const [authMode, setAuthMode] = useState('login'); // 'login' | 'register_step1' | 'register_step2' | 'pending_kyc'
+  const [loginMethod, setLoginMethod] = useState('pin'); // 'pin' | 'otp'
   const [phone, setPhone] = useState('');
   const [pin, setPin] = useState('');
+  const [loginOtp, setLoginOtp] = useState('');
+  const [loginOtpSent, setLoginOtpSent] = useState(false);
+  const [loginDemoOtp, setLoginDemoOtp] = useState('');
   const [error, setError] = useState('');
+  const [infoMsg, setInfoMsg] = useState('');
   const [loading, setLoading] = useState(false);
+
+  // Registration Step 1: Personal details + Agency Unique Registration Code
+  const [regForm, setRegForm] = useState({
+    phone: '',
+    fullName: '',
+    email: '',
+    city: 'Bengaluru',
+    specialization: 'Termite Drill & Inject',
+    experience: '3 Years',
+    vehicle: 'Electric Scooter',
+    pin: '',
+    agencyCode: '',
+    aadhaarLast4: '',
+    panLast4: '',
+    pestLicense: '',
+    policeRef: '',
+    documentNames: [],
+  });
+  const [resolvedAgency, setResolvedAgency] = useState(null);
+  const [pendingApp, setPendingApp] = useState(null);
+
+  // Poll approval status while waiting for Agency + Admin KYC approval
+  useEffect(() => {
+    if (authMode !== 'pending_kyc' || !pendingApp?.phone) return undefined;
+    const poll = async () => {
+      try {
+        const res = await auth.getWorkerApplicationStatus(pendingApp.phone);
+        if (res.data?.application) {
+          setPendingApp(res.data.application);
+        }
+      } catch (_) {}
+    };
+    const id = setInterval(poll, 4000);
+    return () => clearInterval(id);
+  }, [authMode, pendingApp?.phone]);
+
+  const handleResolveAgencyCode = async (codeVal) => {
+    const clean = (codeVal !== undefined ? codeVal : regForm.agencyCode).trim();
+    if (!clean) {
+      setResolvedAgency(null);
+      return null;
+    }
+    try {
+      const res = await auth.resolveAgencyCode(clean);
+      if (res.data?.agency) {
+        setResolvedAgency(res.data.agency);
+        setError('');
+        return res.data.agency;
+      }
+    } catch (err) {
+      setResolvedAgency(null);
+      setError(err.message || 'Invalid Agency Unique Registration Code.');
+    }
+    return null;
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    const cleanPhone = phone.trim();
-    const cleanPin = pin.trim();
+    setInfoMsg('');
+    const cleanPhone = normalizeWorkerPhone(phone);
 
-    if (!cleanPhone || !cleanPin) {
-      setError('Please enter your technician phone and 4-digit PIN.');
+    if (loginMethod === 'pin') {
+      const cleanPin = pin.trim();
+      if (!cleanPhone || !cleanPin) {
+        setError('Please enter your technician phone and 4-digit PIN.');
+        return;
+      }
+      setLoading(true);
+      try {
+        const res = await httpClient.post('/auth/worker/login', { phone: cleanPhone, pin: cleanPin });
+        if (res && res.data && (res.data.token || res.data.accessToken)) {
+          httpClient.setAuthToken(res.data.token || res.data.accessToken);
+          onLogin(res.data.user);
+          return;
+        }
+      } catch (apiErr) {
+        if (apiErr.code === 'KYC_PENDING_APPROVAL') {
+          try {
+            const st = await auth.getWorkerApplicationStatus(cleanPhone);
+            if (st.data?.application) {
+              setPendingApp(st.data.application);
+              setAuthMode('pending_kyc');
+              return;
+            }
+          } catch (_) {}
+        }
+        if (isDemo && apiErr.code === 'NETWORK_ERROR') {
+          onLogin();
+          return;
+        }
+        setError(apiErr.message || 'Authentication failed. Please check credentials.');
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
+    // OTP Login flow
+    if (!loginOtpSent) {
+      if (!/^\+91[6-9]\d{9}$/.test(cleanPhone)) {
+        setError('Enter a valid 10-digit Indian mobile number (+91XXXXXXXXXX).');
+        return;
+      }
+      setLoading(true);
+      try {
+        const res = await auth.requestWorkerOtp(cleanPhone);
+        setPhone(cleanPhone);
+        setLoginOtpSent(true);
+        setLoginDemoOtp(res.data?.demoOtp || '');
+        setInfoMsg(`OTP sent to ${cleanPhone}`);
+      } catch (apiErr) {
+        if (apiErr.code === 'KYC_PENDING_APPROVAL') {
+          try {
+            const st = await auth.getWorkerApplicationStatus(cleanPhone);
+            if (st.data?.application) {
+              setPendingApp(st.data.application);
+              setAuthMode('pending_kyc');
+              return;
+            }
+          } catch (_) {}
+        }
+        setError(apiErr.message || 'Unable to dispatch OTP.');
+      } finally {
+        setLoading(false);
+      }
       return;
     }
 
     setLoading(true);
     try {
-      const res = await httpClient.post('/auth/worker/login', { phone: cleanPhone, pin: cleanPin });
-      if (res && res.data && (res.data.token || res.data.accessToken)) {
-        httpClient.setAuthToken(res.data.token || res.data.accessToken);
+      const res = await auth.verifyWorkerOtp(cleanPhone, loginOtp.trim());
+      const token = res.data?.token || res.data?.accessToken;
+      if (token) {
+        httpClient.setAuthToken(token);
         onLogin(res.data.user);
-        return;
       }
     } catch (apiErr) {
-      if (isDemo && apiErr.code === 'NETWORK_ERROR') {
-        onLogin();
-        return;
+      setError(apiErr.message || 'Invalid OTP code.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoToStep2 = async (e) => {
+    e.preventDefault();
+    setError('');
+    const normalized = normalizeWorkerPhone(regForm.phone);
+    if (!/^\+91[6-9]\d{9}$/.test(normalized)) {
+      setError('Enter a valid 10-digit Indian mobile number (+91XXXXXXXXXX).');
+      return;
+    }
+    if (regForm.fullName.trim().length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(regForm.email.trim())) {
+      setError('Full name and valid email address are required.');
+      return;
+    }
+    if (!/^\d{4}$/.test(regForm.pin.trim())) {
+      setError('Create a 4-digit login PIN.');
+      return;
+    }
+    const agy = resolvedAgency || (await handleResolveAgencyCode(regForm.agencyCode));
+    if (!agy) {
+      setError('Enter a valid Unique Agency Registration Code (e.g. EHC-AGY-8821) issued to your agency.');
+      return;
+    }
+    setRegForm((f) => ({ ...f, phone: normalized }));
+    setAuthMode('register_step2');
+  };
+
+  const handleSubmitRegistration = async (e) => {
+    e.preventDefault();
+    setError('');
+    if (!/^\d{4}$/.test(regForm.aadhaarLast4.trim())) {
+      setError('Enter last 4 digits of your Aadhaar card (masked verification).');
+      return;
+    }
+    if (regForm.panLast4.trim().length < 4 || regForm.pestLicense.trim().length < 3) {
+      setError('PAN reference and CIB&RC Pest License number are required.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await auth.registerWorker({
+        ...regForm,
+        phone: normalizeWorkerPhone(regForm.phone),
+      });
+      if (res.data?.application) {
+        setPendingApp(res.data.application);
+        setPhone(res.data.application.phone);
+        setPin(regForm.pin);
+        setAuthMode('pending_kyc');
+        setInfoMsg(res.data.message || 'Submitted! Waiting for Agency & Admin KYC verification.');
       }
-      setError(apiErr.message || 'Authentication failed. Please check credentials.');
+    } catch (err) {
+      setError(err.message || 'Registration failed. Please review your details.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleContinueAfterApproval = async () => {
+    setError('');
+    setLoading(true);
+    try {
+      const targetPhone = pendingApp?.phone || normalizeWorkerPhone(phone);
+      const targetPin = regForm.pin || pin;
+      if (targetPin) {
+        const res = await httpClient.post('/auth/worker/login', { phone: targetPhone, pin: targetPin });
+        if (res.data?.token) {
+          httpClient.setAuthToken(res.data.token);
+          onLogin(res.data.user);
+          return;
+        }
+      }
+      setAuthMode('login');
+      setPhone(targetPhone);
+      setInfoMsg('KYC verified! Sign in with your mobile number & PIN/OTP to enter the console.');
+    } catch (err) {
+      setError(err.message || 'Please sign in with your registered PIN or OTP.');
     } finally {
       setLoading(false);
     }
   };
 
   const handleDemoFill = () => {
+    setAuthMode('login');
+    setLoginMethod('pin');
     setPhone('+91 98765 43210');
     setPin('4829');
     setError('');
   };
 
+  const isDualVerified = pendingApp && pendingApp.agencyApprovalStatus === 'APPROVED' && pendingApp.adminKycStatus === 'APPROVED';
+
   return (
     <View style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#fcf9f4', padding: 16 }}>
-      <form onSubmit={handleSubmit} style={{ width: '100%', maxWidth: 380, backgroundColor: '#ffffff', borderRadius: 24, padding: 28, border: '1px solid #ebe8e3', boxShadow: '0 10px 25px -5px rgba(0,0,0,0.06)', display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <View style={{ width: '100%', maxWidth: 460, backgroundColor: '#ffffff', borderRadius: 24, padding: 28, border: '1px solid #ebe8e3', boxShadow: '0 10px 25px -5px rgba(0,0,0,0.06)', display: 'flex', flexDirection: 'column', gap: 14 }}>
         <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <img
             src="/easyhicare-logo.png"
@@ -160,63 +371,461 @@ function WorkerLogin({ onLogin }) {
           />
           <View>
             <Text style={{ fontSize: '1.1rem', fontWeight: 800, color: '#003527', margin: 0 }}>Easy HiCare Worker</Text>
-            <Text style={{ fontSize: '0.75rem', color: '#707974', margin: 0 }}>Field Technician &amp; Applicator</Text>
+            <Text style={{ fontSize: '0.75rem', color: '#707974', margin: 0 }}>Field Technician Onboarding &amp; Console</Text>
           </View>
         </View>
 
-        <View style={{ backgroundColor: '#fbf7ee', padding: 10, borderRadius: 12, border: '1px solid #ebe8e3', display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <ShieldCheck size={16} color="#003527" />
-          <Text style={{ fontSize: '0.75rem', color: '#707974', margin: 0 }}>CIB&amp;RC Certified Field Applicator Console</Text>
+        {/* Top Switch Tabs */}
+        <View style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, backgroundColor: '#fbf7ee', padding: 4, borderRadius: 12, border: '1px solid #ebe8e3' }}>
+          <button
+            type="button"
+            onClick={() => { setAuthMode('login'); setError(''); }}
+            style={{
+              padding: '8px 10px',
+              borderRadius: 9,
+              border: 'none',
+              cursor: 'pointer',
+              fontSize: '0.78rem',
+              fontWeight: 700,
+              backgroundColor: authMode === 'login' ? '#003527' : 'transparent',
+              color: authMode === 'login' ? '#ffffff' : '#5A6B56',
+            }}
+          >
+            Technician Sign In
+          </button>
+          <button
+            type="button"
+            onClick={() => { setAuthMode('register_step1'); setError(''); }}
+            style={{
+              padding: '8px 10px',
+              borderRadius: 9,
+              border: 'none',
+              cursor: 'pointer',
+              fontSize: '0.78rem',
+              fontWeight: 700,
+              backgroundColor: authMode !== 'login' ? '#003527' : 'transparent',
+              color: authMode !== 'login' ? '#ffffff' : '#5A6B56',
+            }}
+          >
+            Register &amp; KYC
+          </button>
         </View>
 
         {error && (
-          <View style={{ backgroundColor: '#fef2f2', border: '1px solid #fecaca', padding: 12, borderRadius: 12 }}>
-            <Text style={{ fontSize: '0.75rem', color: '#b91c1c', margin: 0, fontWeight: 600 }}>{error}</Text>
+          <View style={{ backgroundColor: '#fef2f2', border: '1px solid #fecaca', padding: 11, borderRadius: 12 }}>
+            <Text style={{ fontSize: '0.76rem', color: '#b91c1c', margin: 0, fontWeight: 600 }}>{error}</Text>
           </View>
         )}
 
-        <View style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <Text style={{ fontSize: '0.75rem', fontWeight: 700, color: '#707974', margin: 0 }}>Mobile Number</Text>
-          <input
-            type="tel"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            placeholder="+91 98765 43210"
-            required
-            style={{ width: '100%', padding: '10px 14px', borderRadius: 12, border: '1px solid #ebe8e3', fontSize: '0.875rem', outline: 'none', boxSizing: 'border-box' }}
-          />
-        </View>
-
-        <View style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <Text style={{ fontSize: '0.75rem', fontWeight: 700, color: '#707974', margin: 0 }}>4-Digit Field PIN</Text>
-          <input
-            type="password"
-            maxLength={4}
-            value={pin}
-            onChange={(e) => setPin(e.target.value)}
-            placeholder="••••"
-            required
-            style={{ width: '100%', padding: '10px 14px', borderRadius: 12, border: '1px solid #ebe8e3', fontSize: '0.875rem', outline: 'none', boxSizing: 'border-box', letterSpacing: '0.2em' }}
-          />
-        </View>
-
-        <button
-          type="submit"
-          style={{ width: '100%', padding: '12px', backgroundColor: '#003527', color: '#ffffff', borderRadius: 12, fontWeight: 700, fontSize: '0.875rem', textTransform: 'uppercase', letterSpacing: '0.05em', border: 'none', cursor: 'pointer', marginTop: 4 }}
-        >
-          {loading ? 'Signing In...' : 'Sign In to Console'}
-        </button>
-
-        {isDemo && (
-          <button
-            type="button"
-            onClick={handleDemoFill}
-            style={{ width: '100%', padding: '8px', backgroundColor: '#fcf9f4', color: '#707974', borderRadius: 12, fontSize: '0.75rem', fontWeight: 600, border: '1px solid #ebe8e3', cursor: 'pointer' }}
-          >
-            Auto-Fill Demo Technician (Dev Only)
-          </button>
+        {infoMsg && (
+          <View style={{ backgroundColor: '#e6f7ed', border: '1px solid #a7f3d0', padding: 11, borderRadius: 12 }}>
+            <Text style={{ fontSize: '0.76rem', color: '#065f46', margin: 0, fontWeight: 600 }}>{infoMsg}</Text>
+          </View>
         )}
-      </form>
+
+        {authMode === 'login' && (
+          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <View style={{ display: 'flex', gap: 6 }}>
+              <button
+                type="button"
+                onClick={() => { setLoginMethod('pin'); setError(''); }}
+                style={{ flex: 1, padding: '6px 10px', borderRadius: 8, fontSize: '0.74rem', fontWeight: 700, cursor: 'pointer', border: '1px solid #ebe8e3', backgroundColor: loginMethod === 'pin' ? '#E9F5EE' : '#ffffff', color: '#003527' }}
+              >
+                Mobile + PIN
+              </button>
+              <button
+                type="button"
+                onClick={() => { setLoginMethod('otp'); setError(''); }}
+                style={{ flex: 1, padding: '6px 10px', borderRadius: 8, fontSize: '0.74rem', fontWeight: 700, cursor: 'pointer', border: '1px solid #ebe8e3', backgroundColor: loginMethod === 'otp' ? '#E9F5EE' : '#ffffff', color: '#003527' }}
+              >
+                Mobile + OTP
+              </button>
+            </View>
+
+            <View style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <Text style={{ fontSize: '0.75rem', fontWeight: 700, color: '#707974', margin: 0 }}>Mobile Number</Text>
+              <input
+                type="tel"
+                value={phone}
+                onChange={(e) => { setPhone(e.target.value); setLoginOtpSent(false); }}
+                placeholder="+91 98765 43210"
+                required
+                style={{ width: '100%', padding: '10px 14px', borderRadius: 12, border: '1px solid #ebe8e3', fontSize: '0.875rem', outline: 'none', boxSizing: 'border-box' }}
+              />
+            </View>
+
+            {loginMethod === 'pin' ? (
+              <View style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <Text style={{ fontSize: '0.75rem', fontWeight: 700, color: '#707974', margin: 0 }}>4-Digit Field PIN</Text>
+                <input
+                  type="password"
+                  maxLength={4}
+                  value={pin}
+                  onChange={(e) => setPin(e.target.value)}
+                  placeholder="••••"
+                  required
+                  style={{ width: '100%', padding: '10px 14px', borderRadius: 12, border: '1px solid #ebe8e3', fontSize: '0.875rem', outline: 'none', boxSizing: 'border-box', letterSpacing: '0.2em' }}
+                />
+              </View>
+            ) : (
+              loginOtpSent && (
+                <View style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <View style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <Text style={{ fontSize: '0.75rem', fontWeight: 700, color: '#707974', margin: 0 }}>4-Digit Mobile OTP</Text>
+                    {loginDemoOtp && <Text style={{ fontSize: '0.72rem', fontWeight: 800, color: '#855300' }}>Dev OTP: {loginDemoOtp}</Text>}
+                  </View>
+                  <input
+                    type="text"
+                    maxLength={4}
+                    value={loginOtp}
+                    onChange={(e) => setLoginOtp(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                    placeholder="••••"
+                    required
+                    style={{ width: '100%', padding: '10px 14px', borderRadius: 12, border: '1px solid #ebe8e3', fontSize: '0.95rem', outline: 'none', boxSizing: 'border-box', letterSpacing: '0.25em', textAlign: 'center', fontWeight: 800 }}
+                  />
+                </View>
+              )
+            )}
+
+            <button
+              type="submit"
+              disabled={loading}
+              style={{ width: '100%', padding: '12px', backgroundColor: '#003527', color: '#ffffff', borderRadius: 12, fontWeight: 700, fontSize: '0.875rem', textTransform: 'uppercase', letterSpacing: '0.05em', border: 'none', cursor: 'pointer', marginTop: 4 }}
+            >
+              {loading
+                ? 'Please wait...'
+                : loginMethod === 'otp' && !loginOtpSent
+                ? 'Send Login OTP'
+                : 'Sign In to Console'}
+            </button>
+
+            <button
+              type="button"
+              onClick={async () => {
+                setError('');
+                const normalized = normalizeWorkerPhone(phone);
+                if (!/^\+91[6-9]\d{9}$/.test(normalized)) {
+                  setError('Enter your registered mobile number first to check KYC status.');
+                  return;
+                }
+                try {
+                  const res = await auth.getWorkerApplicationStatus(normalized);
+                  if (res.data?.application) {
+                    setPendingApp(res.data.application);
+                    setAuthMode('pending_kyc');
+                  }
+                } catch (err) {
+                  setError(err.message || 'No pending KYC application found for this phone.');
+                }
+              }}
+              style={{ width: '100%', padding: '8px', backgroundColor: '#fbf7ee', color: '#003527', borderRadius: 12, fontSize: '0.75rem', fontWeight: 700, border: '1px solid #ebe8e3', cursor: 'pointer' }}
+            >
+              Check Submitted KYC Approval Status
+            </button>
+
+            {isDemo && (
+              <button
+                type="button"
+                onClick={handleDemoFill}
+                style={{ width: '100%', padding: '8px', backgroundColor: '#fcf9f4', color: '#707974', borderRadius: 12, fontSize: '0.75rem', fontWeight: 600, border: '1px solid #ebe8e3', cursor: 'pointer' }}
+              >
+                Auto-Fill Demo Technician (Dev Only)
+              </button>
+            )}
+          </form>
+        )}
+
+        {/* REGISTER STEP 1: Profile + Agency Unique Code Mapping */}
+        {authMode === 'register_step1' && (
+          <form onSubmit={handleGoToStep2} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <Text style={{ fontSize: '0.78rem', fontWeight: 800, color: '#003527' }}>
+              Step 1 of 2 · Technician Details &amp; Agency Code Mapping
+            </Text>
+
+            <View style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <View>
+                <Text style={{ fontSize: '0.72rem', fontWeight: 700, color: '#707974' }}>Mobile Number *</Text>
+                <input
+                  type="tel"
+                  value={regForm.phone}
+                  onChange={(e) => setRegForm((f) => ({ ...f, phone: e.target.value }))}
+                  placeholder="+91 98765 00011"
+                  required
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: 10, border: '1px solid #ebe8e3', fontSize: '0.82rem', boxSizing: 'border-box' }}
+                />
+              </View>
+              <View>
+                <Text style={{ fontSize: '0.72rem', fontWeight: 700, color: '#707974' }}>4-Digit Field PIN *</Text>
+                <input
+                  type="password"
+                  maxLength={4}
+                  value={regForm.pin}
+                  onChange={(e) => setRegForm((f) => ({ ...f, pin: e.target.value.replace(/\D/g, '').slice(0, 4) }))}
+                  placeholder="1234"
+                  required
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: 10, border: '1px solid #ebe8e3', fontSize: '0.82rem', boxSizing: 'border-box' }}
+                />
+              </View>
+            </View>
+
+            <View style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <View>
+                <Text style={{ fontSize: '0.72rem', fontWeight: 700, color: '#707974' }}>Full Name *</Text>
+                <input
+                  type="text"
+                  value={regForm.fullName}
+                  onChange={(e) => setRegForm((f) => ({ ...f, fullName: e.target.value }))}
+                  placeholder="e.g. Kiran Kumar"
+                  required
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: 10, border: '1px solid #ebe8e3', fontSize: '0.82rem', boxSizing: 'border-box' }}
+                />
+              </View>
+              <View>
+                <Text style={{ fontSize: '0.72rem', fontWeight: 700, color: '#707974' }}>Email Address *</Text>
+                <input
+                  type="email"
+                  value={regForm.email}
+                  onChange={(e) => setRegForm((f) => ({ ...f, email: e.target.value }))}
+                  placeholder="kiran@example.com"
+                  required
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: 10, border: '1px solid #ebe8e3', fontSize: '0.82rem', boxSizing: 'border-box' }}
+                />
+              </View>
+            </View>
+
+            <View style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <View>
+                <Text style={{ fontSize: '0.72rem', fontWeight: 700, color: '#707974' }}>City / Operating Zone *</Text>
+                <input
+                  type="text"
+                  value={regForm.city}
+                  onChange={(e) => setRegForm((f) => ({ ...f, city: e.target.value }))}
+                  placeholder="Indiranagar, Bengaluru"
+                  required
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: 10, border: '1px solid #ebe8e3', fontSize: '0.82rem', boxSizing: 'border-box' }}
+                />
+              </View>
+              <View>
+                <Text style={{ fontSize: '0.72rem', fontWeight: 700, color: '#707974' }}>Specialization *</Text>
+                <select
+                  value={regForm.specialization}
+                  onChange={(e) => setRegForm((f) => ({ ...f, specialization: e.target.value }))}
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: 10, border: '1px solid #ebe8e3', fontSize: '0.82rem', boxSizing: 'border-box' }}
+                >
+                  <option value="Termite Drill & Inject">Termite Drill &amp; Inject</option>
+                  <option value="Cockroach Gel Treatment">Cockroach Gel Treatment</option>
+                  <option value="Mosquito Bio-Fogging">Mosquito Bio-Fogging</option>
+                  <option value="Bedbug Thermal Steam">Bedbug Thermal Steam</option>
+                  <option value="Rodent Perimeter Defense">Rodent Perimeter Defense</option>
+                </select>
+              </View>
+            </View>
+
+            <View style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <View>
+                <Text style={{ fontSize: '0.72rem', fontWeight: 700, color: '#707974' }}>Experience</Text>
+                <input
+                  type="text"
+                  value={regForm.experience}
+                  onChange={(e) => setRegForm((f) => ({ ...f, experience: e.target.value }))}
+                  placeholder="3 Years"
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: 10, border: '1px solid #ebe8e3', fontSize: '0.82rem', boxSizing: 'border-box' }}
+                />
+              </View>
+              <View>
+                <Text style={{ fontSize: '0.72rem', fontWeight: 700, color: '#707974' }}>Vehicle Details</Text>
+                <input
+                  type="text"
+                  value={regForm.vehicle}
+                  onChange={(e) => setRegForm((f) => ({ ...f, vehicle: e.target.value }))}
+                  placeholder="Electric Scooter"
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: 10, border: '1px solid #ebe8e3', fontSize: '0.82rem', boxSizing: 'border-box' }}
+                />
+              </View>
+            </View>
+
+            <View style={{ padding: 10, borderRadius: 12, backgroundColor: '#FFF8D6', border: '1px solid #DEC978', display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <Text style={{ fontSize: '0.74rem', fontWeight: 800, color: '#003527' }}>
+                Agency Unique Registration Code * (Auto-Maps to Agency)
+              </Text>
+              <View style={{ display: 'flex', gap: 6 }}>
+                <input
+                  type="text"
+                  value={regForm.agencyCode}
+                  onChange={(e) => {
+                    setRegForm((f) => ({ ...f, agencyCode: e.target.value.toUpperCase() }));
+                    setResolvedAgency(null);
+                  }}
+                  placeholder="e.g. EHC-AGY-8821"
+                  required
+                  style={{ flex: 1, padding: '8px 10px', borderRadius: 10, border: '1px solid #DEC978', fontSize: '0.84rem', fontWeight: 800, letterSpacing: '0.04em' }}
+                />
+                <button
+                  type="button"
+                  onClick={() => handleResolveAgencyCode()}
+                  style={{ padding: '8px 12px', borderRadius: 10, backgroundColor: '#003527', color: '#ffffff', fontSize: '0.74rem', fontWeight: 700, border: 'none', cursor: 'pointer' }}
+                >
+                  Verify Code
+                </button>
+              </View>
+              {resolvedAgency && (
+                <Text style={{ fontSize: '0.74rem', fontWeight: 800, color: '#065f46' }}>
+                  ✓ Mapped to: {resolvedAgency.name} ({resolvedAgency.city})
+                </Text>
+              )}
+            </View>
+
+            <button
+              type="submit"
+              style={{ width: '100%', padding: '12px', backgroundColor: '#003527', color: '#ffffff', borderRadius: 12, fontWeight: 700, fontSize: '0.85rem', border: 'none', cursor: 'pointer', marginTop: 4 }}
+            >
+              Next: KYC Documents Submission →
+            </button>
+          </form>
+        )}
+
+        {/* REGISTER STEP 2 (Next Page): Compliance & Documents */}
+        {authMode === 'register_step2' && (
+          <form onSubmit={handleSubmitRegistration} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <Text style={{ fontSize: '0.78rem', fontWeight: 800, color: '#003527' }}>
+              Step 2 of 2 · Documents &amp; Compliance Verification
+            </Text>
+            {resolvedAgency && (
+              <Text style={{ fontSize: '0.74rem', fontWeight: 700, color: '#065f46', backgroundColor: '#E9F5EE', padding: '6px 10px', borderRadius: 8 }}>
+                Target Agency: {resolvedAgency.name} ({resolvedAgency.uniqueRegistrationCode || regForm.agencyCode})
+              </Text>
+            )}
+
+            <View style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <View>
+                <Text style={{ fontSize: '0.72rem', fontWeight: 700, color: '#707974' }}>Aadhaar Last 4 Digits *</Text>
+                <input
+                  type="text"
+                  maxLength={4}
+                  value={regForm.aadhaarLast4}
+                  onChange={(e) => setRegForm((f) => ({ ...f, aadhaarLast4: e.target.value.replace(/\D/g, '').slice(0, 4) }))}
+                  placeholder="4819"
+                  required
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: 10, border: '1px solid #ebe8e3', fontSize: '0.82rem', boxSizing: 'border-box' }}
+                />
+              </View>
+              <View>
+                <Text style={{ fontSize: '0.72rem', fontWeight: 700, color: '#707974' }}>PAN Card Ref (Last 4) *</Text>
+                <input
+                  type="text"
+                  maxLength={10}
+                  value={regForm.panLast4}
+                  onChange={(e) => setRegForm((f) => ({ ...f, panLast4: e.target.value.toUpperCase() }))}
+                  placeholder="34K1"
+                  required
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: 10, border: '1px solid #ebe8e3', fontSize: '0.82rem', boxSizing: 'border-box' }}
+                />
+              </View>
+            </View>
+
+            <View>
+              <Text style={{ fontSize: '0.72rem', fontWeight: 700, color: '#707974' }}>CIB&amp;RC / Pest Applicator License Number *</Text>
+              <input
+                type="text"
+                value={regForm.pestLicense}
+                onChange={(e) => setRegForm((f) => ({ ...f, pestLicense: e.target.value }))}
+                placeholder="CIB-KA-2025-1102"
+                required
+                style={{ width: '100%', padding: '8px 10px', borderRadius: 10, border: '1px solid #ebe8e3', fontSize: '0.82rem', boxSizing: 'border-box' }}
+              />
+            </View>
+
+            <View>
+              <Text style={{ fontSize: '0.72rem', fontWeight: 700, color: '#707974' }}>Upload KYC &amp; Permit Documents (PDF / Image)</Text>
+              <input
+                type="file"
+                multiple
+                accept=".pdf,image/*"
+                onChange={(e) => {
+                  const names = Array.from(e.target.files || []).map((file) => file.name);
+                  setRegForm((f) => ({ ...f, documentNames: names }));
+                }}
+                style={{ width: '100%', padding: '8px', borderRadius: 10, border: '1px dashed #DEC978', fontSize: '0.76rem', boxSizing: 'border-box' }}
+              />
+              {regForm.documentNames.length > 0 && (
+                <Text style={{ fontSize: '0.7rem', color: '#065f46', marginTop: 4 }}>
+                  Attached: {regForm.documentNames.join(', ')}
+                </Text>
+              )}
+            </View>
+
+            <View style={{ display: 'flex', gap: 8, marginTop: 4 }}>
+              <button
+                type="button"
+                onClick={() => setAuthMode('register_step1')}
+                style={{ padding: '10px 14px', borderRadius: 12, border: '1px solid #ebe8e3', backgroundColor: '#ffffff', color: '#003527', fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer' }}
+              >
+                ← Back
+              </button>
+              <button
+                type="submit"
+                disabled={loading}
+                style={{ flex: 1, padding: '11px', backgroundColor: '#003527', color: '#ffffff', borderRadius: 12, fontWeight: 700, fontSize: '0.82rem', border: 'none', cursor: 'pointer' }}
+              >
+                {loading ? 'Submitting KYC...' : 'Submit for Agency & Admin Approval'}
+              </button>
+            </View>
+          </form>
+        )}
+
+        {/* STEP 3: Pending Dual Approval Gate (Agency Approval + Admin KYC) */}
+        {authMode === 'pending_kyc' && pendingApp && (
+          <View style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <View style={{ padding: 14, borderRadius: 14, backgroundColor: isDualVerified ? '#e6f7ed' : '#FFF8D6', border: `1.5px solid ${isDualVerified ? '#2E9E5B' : '#DEC978'}` }}>
+              <Text style={{ fontSize: '0.9rem', fontWeight: 800, color: '#003527', display: 'block' }}>
+                {isDualVerified ? '✅ KYC Verified Successfully!' : '⏳ Awaiting Agency & Admin KYC Approval'}
+              </Text>
+              <Text style={{ fontSize: '0.76rem', color: '#5A6B56', marginTop: 4, display: 'block' }}>
+                Applicant: <strong>{pendingApp.name}</strong> ({pendingApp.phone}) &bull; Mapped to <strong>{pendingApp.agencyName}</strong> ({pendingApp.agencyCode})
+              </Text>
+            </View>
+
+            <View style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <View style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', borderRadius: 10, border: '1px solid #ebe8e3', backgroundColor: '#fcf9f4' }}>
+                <Text style={{ fontSize: '0.78rem', fontWeight: 700 }}>1. Agency Approval ({pendingApp.agencyName})</Text>
+                <Text style={{ fontSize: '0.72rem', fontWeight: 800, padding: '2px 8px', borderRadius: 99, backgroundColor: pendingApp.agencyApprovalStatus === 'APPROVED' ? '#D1FAE5' : '#FEF3C7', color: pendingApp.agencyApprovalStatus === 'APPROVED' ? '#065F46' : '#855300' }}>
+                  {pendingApp.agencyApprovalStatus || 'PENDING'}
+                </Text>
+              </View>
+              <View style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', borderRadius: 10, border: '1px solid #ebe8e3', backgroundColor: '#fcf9f4' }}>
+                <Text style={{ fontSize: '0.78rem', fontWeight: 700 }}>2. Admin KYC Verification (CIB&amp;RC &amp; Docs)</Text>
+                <Text style={{ fontSize: '0.72rem', fontWeight: 800, padding: '2px 8px', borderRadius: 99, backgroundColor: pendingApp.adminKycStatus === 'APPROVED' ? '#D1FAE5' : '#FEF3C7', color: pendingApp.adminKycStatus === 'APPROVED' ? '#065F46' : '#855300' }}>
+                  {pendingApp.adminKycStatus || 'PENDING'}
+                </Text>
+              </View>
+            </View>
+
+            <View style={{ display: 'flex', gap: 8 }}>
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    const res = await auth.getWorkerApplicationStatus(pendingApp.phone);
+                    if (res.data?.application) setPendingApp(res.data.application);
+                  } catch (_) {}
+                }}
+                style={{ flex: 1, padding: '10px', borderRadius: 12, border: '1px solid #ebe8e3', backgroundColor: '#ffffff', color: '#003527', fontWeight: 700, fontSize: '0.78rem', cursor: 'pointer' }}
+              >
+                Refresh Status
+              </button>
+              {isDualVerified && (
+                <button
+                  type="button"
+                  onClick={handleContinueAfterApproval}
+                  style={{ flex: 1, padding: '10px', borderRadius: 12, border: 'none', backgroundColor: '#003527', color: '#ffffff', fontWeight: 800, fontSize: '0.8rem', cursor: 'pointer' }}
+                >
+                  Continue to Console →
+                </button>
+              )}
+            </View>
+          </View>
+        )}
+      </View>
     </View>
   );
 }
@@ -225,6 +834,7 @@ function WorkerLogin({ onLogin }) {
 export default function App() {
   const isDemo = Boolean(typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.DEV && import.meta.env.VITE_DEMO_MODE === 'true');
   const [isAuthenticated, setIsAuthenticated] = useState(isDemo);
+  const [loggedInWorker, setLoggedInWorker] = useState(null);
   const [activeSection, setActiveSection] = useState('overview'); // 'overview' | 'workspace' | 'route' | 'earnings' | 'safety'
   const [sosModalOpen, setSosModalOpen] = useState(false);
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
@@ -329,7 +939,14 @@ export default function App() {
   };
 
   if (!isAuthenticated) {
-    return <WorkerLogin onLogin={() => setIsAuthenticated(true)} />;
+    return (
+      <WorkerLogin
+        onLogin={(user) => {
+          setLoggedInWorker(user?.technician || null);
+          setIsAuthenticated(true);
+        }}
+      />
+    );
   }
 
   return (
@@ -654,19 +1271,19 @@ export default function App() {
                 boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
               }}
             >
-              AS
+              {(loggedInWorker?.name || 'Arjun Sharma').split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={{ color: '#FFFFFF', fontWeight: 800, fontSize: '0.95rem' }}>Arjun Sharma</Text>
-              <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.72rem' }}>Lic: CHL-2024-889</Text>
+              <Text style={{ color: '#FFFFFF', fontWeight: 800, fontSize: '0.95rem' }}>{loggedInWorker?.name || 'Arjun Sharma'}</Text>
+              <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.72rem' }}>Lic: {loggedInWorker?.licenseCode || 'CHL-2024-889'}</Text>
             </View>
             <Text className="badge badge-green" style={{ fontSize: '0.68rem', padding: '2px 6px' }}>KYC ✓</Text>
           </View>
 
           <View style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.72)', display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Text>Aadhaar: <strong style={{ color: '#FFFFFF' }}>XXXX-XXXX-4819</strong></Text>
-            <Text>PAN: <strong style={{ color: '#FFFFFF' }}>ABCPS1234K</strong></Text>
-            <Text>Hub: South Central BLR Hub</Text>
+            <Text>Agency: <strong style={{ color: '#FFFFFF' }}>{loggedInWorker?.agencyName || 'EcoPest Solutions'}</strong></Text>
+            <Text>Hub: {loggedInWorker?.city || 'South Central BLR Hub'}</Text>
           </View>
 
           <View style={{ display: 'flex', gap: 6, marginTop: 4 }}>
@@ -701,6 +1318,9 @@ export default function App() {
                 cursor: 'pointer',
               }}
               onClick={() => {
+                httpClient.setAuthToken(null);
+                setLoggedInWorker(null);
+                setIsAuthenticated(false);
                 toast('Logged out of session.', 'info');
               }}
             >

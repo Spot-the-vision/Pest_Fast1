@@ -4,14 +4,42 @@ export const auth = {
   requestCustomerOtp(phone) {
     return httpClient.post('/auth/customer/otp', { phone });
   },
-  verifyCustomerOtp(phone, otp) {
-    return httpClient.post('/auth/customer/verify', { phone, otp });
+  verifyCustomerOtp(phone, otp, extra = {}) {
+    return httpClient.post('/auth/customer/verify', { phone, otp, ...extra });
   },
   workerLogin(phone, password) {
     return httpClient.post('/auth/worker/login', { phone, password });
   },
+  registerWorker(data) {
+    return httpClient.post('/auth/worker/register', data);
+  },
+  getWorkerApplicationStatus(phone) {
+    return httpClient.get(`/auth/worker/application-status?phone=${encodeURIComponent(phone)}`);
+  },
+  requestWorkerOtp(phone) {
+    return httpClient.post('/auth/worker/otp', { phone });
+  },
+  verifyWorkerOtp(phone, otp) {
+    return httpClient.post('/auth/worker/verify-otp', { phone, otp });
+  },
+  resolveAgencyCode(code) {
+    return httpClient.get(`/agencies/resolve-code/${encodeURIComponent(code)}`);
+  },
   agencyLogin(email, password) {
     return httpClient.post('/auth/agency/login', { email, password });
+  },
+  registerAgency(data) {
+    return httpClient.post('/auth/agency/register', data);
+  },
+  getAgencyApplicationStatus(query = {}) {
+    const qs = new URLSearchParams(query).toString();
+    return httpClient.get(`/auth/agency/application-status${qs ? `?${qs}` : ''}`);
+  },
+  requestAgencyOtp(phone) {
+    return httpClient.post('/auth/agency/otp', { phone });
+  },
+  verifyAgencyOtp(phone, otp) {
+    return httpClient.post('/auth/agency/verify-otp', { phone, otp });
   },
   adminLogin(email, password, totpKey = null) {
     return httpClient.post('/auth/admin/login', { email, password, totpKey });
@@ -130,6 +158,9 @@ export const agency = {
   resetServices() {
     return httpClient.post('/agency/services/reset');
   },
+  getWorkers() {
+    return httpClient.get('/agency/workers');
+  },
 };
 
 export const payments = {
@@ -175,6 +206,18 @@ export const admin = {
   },
   disburseSettlement(settlementId) {
     return httpClient.post('/admin/settlements/disburse', { settlementId });
+  },
+  getAgencyApplications() {
+    return httpClient.get('/admin/agencies/applications');
+  },
+  approveAgencyApplication(id) {
+    return httpClient.post(`/admin/agencies/${id}/approve`);
+  },
+  rejectAgencyApplication(id, reason) {
+    return httpClient.post(`/admin/agencies/${id}/reject`, { reason });
+  },
+  verifyTechnicianKyc(id, decision, reason = null) {
+    return httpClient.post(`/admin/technicians/kyc/${id}/verify`, { decision, reason });
   },
 };
 

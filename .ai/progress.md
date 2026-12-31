@@ -79,6 +79,12 @@
 - [x] **UI Rollback & Layout Remediation (Post-`5509c0c` Targeted Restore):**
   - Restored the Customer Portal Hero Landing Page (`isLandingView`) from pre-`5509c0c` (`9b25c42`) inside `apps/customer-app/src/CustomerView.jsx` while preserving Phase C/J backend API persistence (`httpClient` address sync) and booking state enhancements.
   - Eliminated Admin Dashboard (`/admin`) horizontal overflow across `1920px`, `1440px`, `1280px`, `1024px`, `768px`, and `390px` viewports (`App.jsx`, `PlatformOverview.jsx`, `FinancialsTab.jsx`, `KycTab.jsx`, `DisputesTab.jsx`, `AdminServicesAuditTab.jsx`) while keeping all Management & Core actions and `AdminServicesAuditTab` intact.
+- [x] **Onboarding, Dispatch Queue & Sidebar Fixes (Latest):**
+  - Customer checkout (`BookSection.jsx`, `CustomerView.jsx`) now gates `Confirm & Dispatch` / `Confirm Free Inspection` behind a login/signup popup requiring Name, Mail *, Mobile *, mandatory 4-digit OTP, and exact GPS pin location before confirming booking.
+  - Technician sidebar (`apps/worker-app/src/index.css`, `apps/customer-app/src/index.css`) prevents `white-space: nowrap` leakage from overlapping labels over nav badges (`0` overlap verified via Playwright at `1280px`).
+  - Agency Dispatch Queue (`apps/agency-dashboard/src/pages/Dashboard.jsx`, `packages/shared-utils/booking.js`) fixes card horizontal overflow (`2xl:grid-cols-4`, `min-w-0`, wrapping pills) and applies 3-tier `allocateTechnicianForSlot` scheduling (Free+Nearest `<=4h`, Free with slot buffer, Least Working delayed `1-2+` days).
+  - Agency Join (`GSTIN` + Agency Name + Reg ID), Admin approval with Unique Agency Registration Code (`EHC-AGY-XXXX`) + SMS/Email notifications, and Agency Mobile + OTP login (`apps/agency-dashboard/src/App.jsx`, `apps/admin-dashboard/src/pages/KycTab.jsx`, `apps/api/`).
+  - Technician 2-step KYC onboarding with Unique Agency Code auto-mapping and Agency + Admin dual-approval gate (`apps/worker-app/src/App.jsx`, `apps/api/`), verified with `119/119` Vitest tests, Turborepo production build, and live Playwright E2E tests.
 
 ---
 

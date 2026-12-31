@@ -57,6 +57,7 @@ function ToastStack({ toasts }) {
 
 export default function CustomerView() {
   const [isLandingView, setIsLandingView] = useState(true);
+  const [isCustomerAuthenticated, setIsCustomerAuthenticated] = useState(() => Boolean(httpClient.getAuthToken()));
   const [activeSection, setActiveSection] = useState('book');
   const [helpOpen, setHelpOpen] = useState(false);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
@@ -126,13 +127,13 @@ export default function CustomerView() {
     },
     ...(hasActiveBooking
       ? [
-          {
-            id: 'track',
-            label: 'Active Bookings',
-            icon: Navigation,
-            badge: booking?.status === 'ON_THE_WAY' ? 'On The Way' : (booking?.status ? booking.status.replace(/_/g, ' ') : 'Active'),
-          },
-        ]
+        {
+          id: 'track',
+          label: 'Active Bookings',
+          icon: Navigation,
+          badge: booking?.status === 'ON_THE_WAY' ? 'On The Way' : (booking?.status ? booking.status.replace(/_/g, ' ') : 'Active'),
+        },
+      ]
       : []),
     {
       id: 'history',
@@ -229,11 +230,11 @@ export default function CustomerView() {
             >
               {profileDraft.name
                 ? profileDraft.name
-                    .split(' ')
-                    .map((n) => n[0])
-                    .join('')
-                    .slice(0, 2)
-                    .toUpperCase()
+                  .split(' ')
+                  .map((n) => n[0])
+                  .join('')
+                  .slice(0, 2)
+                  .toUpperCase()
                 : 'AK'}
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
@@ -460,7 +461,7 @@ export default function CustomerView() {
                       pincode: '560011',
                       coordinates: profileDraft.coords,
                     });
-                  } catch (_) {}
+                  } catch (_) { }
                 }
                 toast('✓ Customer profile and house location updated successfully!', 'success');
               }}
@@ -790,11 +791,11 @@ export default function CustomerView() {
                   <div className="customer-avatar" style={{ flexShrink: 0 }}>
                     {userProfile.name
                       ? userProfile.name
-                          .split(' ')
-                          .map((n) => n[0])
-                          .join('')
-                          .slice(0, 2)
-                          .toUpperCase()
+                        .split(' ')
+                        .map((n) => n[0])
+                        .join('')
+                        .slice(0, 2)
+                        .toUpperCase()
                       : 'AS'}
                   </div>
                   <div style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
@@ -868,6 +869,8 @@ export default function CustomerView() {
                   transition: 'all 0.15s ease',
                 }}
                 onClick={() => {
+                  httpClient.setAuthToken(null);
+                  setIsCustomerAuthenticated(false);
                   setIsLandingView(true);
                   setMobileNavOpen(false);
                   toast('Logged out successfully. Returned to Home.', 'info');
@@ -950,7 +953,26 @@ export default function CustomerView() {
 
             <View className="web-page">
               {activeSection === 'book' && (
-                <BookSection toast={toast} onNavigate={setActiveSection} userProfile={userProfile} />
+                <BookSection
+                  toast={toast}
+                  onNavigate={setActiveSection}
+                  userProfile={userProfile}
+                  isAuthenticated={isCustomerAuthenticated}
+                  onAuthSuccess={(verifiedUser) => {
+                    const updatedProfile = {
+                      ...userProfile,
+                      name: verifiedUser.name || userProfile.name,
+                      email: verifiedUser.email || userProfile.email,
+                      phone: verifiedUser.phone || userProfile.phone,
+                      addressText: verifiedUser.addressText || userProfile.addressText,
+                      locality: verifiedUser.locality || userProfile.locality,
+                      coords: verifiedUser.coords || userProfile.coords,
+                    };
+                    setUserProfile(updatedProfile);
+                    setProfileDraft(updatedProfile);
+                    setIsCustomerAuthenticated(true);
+                  }}
+                />
               )}
               {activeSection === 'track' && (
                 <TrackSection toast={toast} onNavigate={setActiveSection} />
