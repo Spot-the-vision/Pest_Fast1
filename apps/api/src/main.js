@@ -2,6 +2,9 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import { routeRequest } from './router.js';
 import { HttpError } from './auth/guards.js';
+import { dataStore } from './common/store.js';
+import { isDbEnabled } from './common/db.js';
+import { initDatabaseAndHydrate } from './common/supabaseSync.js';
 
 const PORT = parseInt(process.env.PORT || process.env.API_PORT || '4000', 10);
 
@@ -88,9 +91,19 @@ const server = http.createServer(async (req, res) => {
 });
 
 if (process.env.NODE_ENV !== 'test') {
-  server.listen(PORT, '0.0.0.0', () => {
-    console.log(`[Easy HiCare API] Kernel listening on http://localhost:${PORT} (v1 base: /api/v1)`);
-  });
+  (async () => {
+    if (isDbEnabled()) {
+      try {
+        const res = await initDatabaseAndHydrate(dataStore.collections);
+        console.log(`[Easy HiCare API] Supabase Postgres hydrated:`, res);
+      } catch (err) {
+        console.error('[Easy HiCare API] Supabase hydration failed:', err.message);
+      }
+    }
+    server.listen(PORT, '0.0.0.0', () => {
+      console.log(`[Easy HiCare API] Kernel listening on http://localhost:${PORT} (v1 base: /api/v1)`);
+    });
+  })();
 }
 
 export default server;

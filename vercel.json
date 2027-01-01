@@ -1,0 +1,7 @@
+{
+  "buildCommand": "npm --prefix apps/customer-app run build",
+  "outputDirectory": "apps/customer-app/dist",
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

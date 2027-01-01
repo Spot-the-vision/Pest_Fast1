@@ -48,3 +48,4 @@ These four core principles, adapted from Andrej Karpathy's philosophy on softwar
 2. **Preserve UI & Brand Identity:** Never modify brand colors (Emerald `#003527`, Gold `#F8E7C9`), fonts, layout hierarchies, or button labels unless explicitly instructed.
 3. **App-Ready Layout Primitives:** When building Customer or Worker interfaces, use semantic primitives (`View`, `Text`, `TouchableOpacity`, `ScrollView`, `Modal`) from `@pest-free/ui-kit` to ensure mobile app wrap compatibility.
 4. **State Machine Integrity:** All booking transitions must abide by `@pest-free/shared-utils/booking.js`. Illegal state jumps are strictly forbidden.
+5. **Zero Local Storage & Zero Local DB:** Never persist application data in `localStorage`, `sessionStorage`, IndexedDB, or local JSON state files (`.pest-free-live-state.json`). All persistent data must flow through `apps/api` to the Supabase PostgreSQL database.
