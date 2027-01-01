@@ -60,6 +60,12 @@ export function WorkerMiniMap({ customerCoords, workerCoords, height = '220px' }
     } else {
       if (markerRef.current) markerRef.current.setLatLng([wLat, wLng]);
     }
+    return () => {
+      if (mapInstanceRef.current) {
+        mapInstanceRef.current.remove();
+        mapInstanceRef.current = null;
+      }
+    };
   }, [cLat, cLng, wLat, wLng]);
 
   return (

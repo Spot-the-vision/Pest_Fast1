@@ -215,11 +215,12 @@ button, input, select, textarea {
   box-sizing: border-box;
 }
 
+.web-sidebar .sidebar-nav-btn,
 .sidebar-nav-btn {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   width: 100%;
   box-sizing: border-box;
   min-width: 0;
@@ -234,13 +235,16 @@ button, input, select, textarea {
   transition: all 0.15s ease;
   text-align: left;
   overflow: hidden;
+  white-space: normal;
 }
 
+.web-sidebar .sidebar-nav-btn:hover,
 .sidebar-nav-btn:hover {
   background: rgba(255, 255, 255, 0.08);
   color: #FFFFFF;
 }
 
+.web-sidebar .sidebar-nav-btn.active,
 .sidebar-nav-btn.active {
   background: var(--accent);
   color: var(--ink);
@@ -248,20 +252,24 @@ button, input, select, textarea {
   box-shadow: 0 4px 14px rgba(232, 163, 23, 0.28);
 }
 
+.web-sidebar .sidebar-nav-label,
 .sidebar-nav-label {
-  flex: 1;
+  flex: 1 1 0%;
   min-width: 0;
   color: inherit;
   font-weight: inherit;
-  font-size: 0.86rem;
+  font-size: 0.84rem;
   line-height: 1.25;
-  word-break: break-word;
+  white-space: normal;
+  word-break: normal;
   overflow-wrap: break-word;
+  overflow: hidden;
 }
 
+.web-sidebar .nav-pill-count,
 .nav-pill-count {
   margin-left: auto;
-  font-size: 0.70rem;
+  font-size: 0.68rem;
   font-weight: 800;
   padding: 2px 7px;
   border-radius: 99px;
@@ -269,7 +277,7 @@ button, input, select, textarea {
   color: inherit;
   flex-shrink: 0;
   white-space: nowrap;
-  max-width: 90px;
+  max-width: 118px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -334,10 +342,10 @@ button, input, select, textarea {
 
 /* ─── Grids & Cards ───────────────────────────────────────────────────────── */
 .booking-layout {
-  display: grid;
-  grid-template-columns: 1.55fr 1fr;
+  display: flex;
+  flex-direction: column;
   gap: 24px;
-  align-items: start;
+  width: 100%;
 }
 
 .dashboard-grid-2 {
@@ -402,39 +410,48 @@ button, input, select, textarea {
 /* ─── Selectable Option Cards (Pest, Size, Plan, Slot) ────────────────────── */
 .select-grid-3 {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
+  width: 100%;
 }
 
 .select-grid-5 {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 10px;
+  width: 100%;
 }
 
 .select-card {
   background: var(--surface);
   border: 2px solid var(--border);
   border-radius: 14px;
-  padding: 16px;
+  padding: 14px;
   text-align: left;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 8px;
+  outline: none;
+  box-sizing: border-box;
+  overflow: hidden;
+  word-break: break-word;
+  transform: none !important;
 }
 
 .select-card:hover {
   border-color: var(--primary);
   background: #FFFFFF;
+  transform: none !important;
 }
 
 .select-card.selected {
   background: var(--primary-light);
   border-color: var(--primary);
   box-shadow: 0 4px 14px rgba(31, 91, 58, 0.12);
+  transform: none !important;
 }
 
 .select-card-title {
@@ -1450,15 +1467,15 @@ button, input, select, textarea {
 
 .select-grid-3 {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
   width: 100%;
 }
 
 .select-grid-5 {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
   width: 100%;
 }
 

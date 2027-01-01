@@ -1,9 +1,10 @@
 const easyHiCareLogo = '/easyhicare-logo.png';
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import PlatformOverview from './pages/PlatformOverview';
 import KycTab from './pages/KycTab';
 import DisputesTab from './pages/DisputesTab';
 import FinancialsTab from './pages/FinancialsTab';
+import AdminServicesAuditTab from './pages/AdminServicesAuditTab';
 import {
   SystemConfigModal,
   AdminProfileModal,
@@ -13,13 +14,14 @@ import {
   PostGisModal,
   AgencyJobsModal
 } from './components/modals/AdminModals';
+import { httpClient } from '@pest-free/api-client';
 import './index.css';
 
 // ─── Toast ──────────────────────────────────────────────────────────────────
 function Toast({ message, onClose }) {
   if (!message) return null;
   return (
-    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[9999] flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-2xl bg-[#003527] text-white font-semibold text-sm min-w-[320px] border border-[#064e3b] animate-in fade-in slide-in-from-bottom-4 duration-200">
+    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[9999] flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-2xl bg-[#003527] text-white font-semibold text-sm min-w-0 sm:min-w-[320px] max-w-[calc(100vw-2rem)] border border-[#064e3b] animate-in fade-in slide-in-from-bottom-4 duration-200">
       <span className="material-symbols-outlined text-[#fea619] text-[20px]">check_circle</span>
       <span className="flex-1">{message}</span>
       <button type="button" onClick={onClose} className="text-white/70 hover:text-white transition-colors ml-2 cursor-pointer">
@@ -31,7 +33,13 @@ function Toast({ message, onClose }) {
 
 // ─── Main Admin Application ──────────────────────────────────────────────────
 export default function App() {
-  const [isAuthenticated, setIsAuthenticated] = useState(true);
+  const isDemo = Boolean(typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.DEV && import.meta.env.VITE_DEMO_MODE === 'true');
+  const [isAuthenticated, setIsAuthenticated] = useState(isDemo);
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [loginTotp, setLoginTotp] = useState('');
+  const [loginError, setLoginError] = useState('');
+  const [adminLoggingIn, setAdminLoggingIn] = useState(false);
   const [activeTab, setActiveTab] = useState('telemetry');
   const [toastMessage, setToastMessage] = useState(null);
   const [selectedDossier, setSelectedDossier] = useState(null);
@@ -40,9 +48,10 @@ export default function App() {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   const [pendingAgencies, setPendingAgencies] = useState([
-    { id: 'AGY-104', name: 'Apex Pest Bangalore', owner: 'Ramesh Naidu', license: 'CIB-KA-2024-419', gstin: '29AABCU9603R1ZM', status: 'Pending Review', city: 'Bangalore' },
-    { id: 'AGY-105', name: 'CleanShield NCR', owner: 'Deepak Sharma', license: 'CIB-HR-2023-882', gstin: '06AABCC1234F1Z8', status: 'Pending Review', city: 'Gurgaon' },
+    { id: 'AGY-104', name: 'Apex Pest Bangalore', owner: 'Ramesh Naidu', license: 'CIB-KA-2024-419', gstin: '29AABCU9603R1ZM', phone: '+91 98451 11223', email: 'ramesh@apexpest.in', status: 'Pending Review', city: 'Bangalore' },
+    { id: 'AGY-105', name: 'CleanShield NCR', owner: 'Deepak Sharma', license: 'CIB-HR-2023-882', gstin: '06AABCC1234F1Z8', phone: '+91 98112 33445', email: 'deepak@cleanshield.in', status: 'Pending Review', city: 'Gurgaon' },
   ]);
+  const [technicianKycApplications, setTechnicianKycApplications] = useState([]);
 
   const [approvedAgencies, setApprovedAgencies] = useState([
     {
@@ -129,11 +138,58 @@ export default function App() {
     }
   ]);
 
-  const showToast = (msg) => { setToastMessage(msg); setTimeout(() => setToastMessage(null), 3500); };
+  const showToast = (msg) => { setToastMessage(msg); setTimeout(() => setToastMessage(null), 4000); };
+
+  const refreshAdminApplications = useCallback(async () => {
+    if (!isAuthenticated || !httpClient.getAuthToken()) return;
+    try {
+      const res = await httpClient.get('/admin/agencies/applications');
+      const data = res?.data;
+      if (!data?.ok) return;
+      if (Array.isArray(data.pendingAgencies)) {
+        setPendingAgencies(data.pendingAgencies.map(a => ({
+          ...a,
+          status: 'Pending Review',
+        })));
+      }
+      if (Array.isArray(data.approvedAgencies) && data.approvedAgencies.length > 0) {
+        setApprovedAgencies(prev => {
+          const byName = new Map(data.approvedAgencies.map(a => [a.name?.toLowerCase(), a]));
+          const extras = prev.filter(p => !byName.has(p.name?.toLowerCase()));
+          return [
+            ...data.approvedAgencies.map(a => ({
+              techs: 0,
+              jobsCompleted: 0,
+              sla: '100.0%',
+              approvedDate: a.approvedAt ? new Date(a.approvedAt).toLocaleDateString('en-IN') : 'Just Now',
+              status: 'Approved & Active',
+              ...a,
+            })),
+            ...extras,
+          ];
+        });
+      }
+      if (Array.isArray(data.technicianKycApplications)) {
+        setTechnicianKycApplications(data.technicianKycApplications);
+      }
+    } catch (_) {}
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    if (isAuthenticated && activeTab === 'kyc') {
+      refreshAdminApplications();
+    } else if (isAuthenticated) {
+      refreshAdminApplications();
+    }
+  }, [isAuthenticated, activeTab, refreshAdminApplications]);
+
+  const pendingTechCount = technicianKycApplications.filter(t => t.adminKycStatus !== 'APPROVED' && t.status !== 'REJECTED').length;
+  const totalKycCount = pendingAgencies.length + pendingTechCount;
 
   const navItems = [
     { id: 'telemetry', label: 'System Core', icon: 'analytics' },
-    { id: 'kyc', label: `Agency KYC (${pendingAgencies.length})`, icon: 'how_to_reg', count: pendingAgencies.length },
+    { id: 'services', label: 'Agency Rates & Offers', icon: 'pest_control' },
+    { id: 'kyc', label: `KYC Queue (${totalKycCount})`, icon: 'how_to_reg', count: totalKycCount },
     { id: 'disputes', label: `Disputes (${disputes.length})`, icon: 'gavel', count: disputes.length },
     { id: 'financials', label: 'Settlements & GMV', icon: 'payments' },
   ];
@@ -141,7 +197,45 @@ export default function App() {
   if (!isAuthenticated) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-[#fcf9f4] p-4">
-        <form onSubmit={e => { e.preventDefault(); setIsAuthenticated(true); }} className="bg-[#ffffff] border border-[#ebe8e3] p-8 rounded-3xl shadow-xl w-full max-w-sm flex flex-col gap-5">
+        <form onSubmit={async (e) => {
+          e.preventDefault();
+          setLoginError('');
+          const cleanEmail = loginEmail.trim();
+          const cleanPassword = loginPassword.trim();
+          const cleanTotp = loginTotp.trim();
+
+          if (!cleanEmail || !cleanPassword) {
+            setLoginError('Please enter root admin email and password.');
+            return;
+          }
+
+          setAdminLoggingIn(true);
+          try {
+            const res = await httpClient.post('/auth/admin/login', {
+              email: cleanEmail,
+              password: cleanPassword,
+              totp: cleanTotp,
+            });
+            if (res && res.data && (res.data.token || res.data.accessToken)) {
+              httpClient.setAuthToken(res.data.token || res.data.accessToken);
+              setIsAuthenticated(true);
+              return;
+            }
+          } catch (apiErr) {
+            if (isDemo && apiErr.code === 'NETWORK_ERROR') {
+              setIsAuthenticated(true);
+              return;
+            }
+            setLoginError(apiErr.message || 'Super-Admin authentication failed. Please verify credentials.');
+          } finally {
+            setAdminLoggingIn(false);
+          }
+        }} className="bg-[#ffffff] border border-[#ebe8e3] p-8 rounded-3xl shadow-xl w-full max-w-sm flex flex-col gap-4">
+          {loginError && (
+            <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl font-medium">
+              {loginError}
+            </div>
+          )}
           <div className="flex items-center gap-3">
             <img
               src={easyHiCareLogo}
@@ -159,15 +253,57 @@ export default function App() {
           </div>
           <div className="flex flex-col gap-1.5">
             <label className="text-[12px] font-bold text-[#707974]">Root Admin Email</label>
-            <input defaultValue="admin@pestfast.com" type="email" className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#ebe8e3] bg-[#fcf9f4] focus:outline-none focus:ring-2 focus:ring-[#003527]/30" />
+            <input 
+              value={loginEmail}
+              onChange={e => setLoginEmail(e.target.value)}
+              placeholder="admin@easyhicare.com"
+              type="email" 
+              required
+              className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#ebe8e3] bg-[#fcf9f4] focus:outline-none focus:ring-2 focus:ring-[#003527]/30" 
+            />
           </div>
           <div className="flex flex-col gap-1.5">
             <label className="text-[12px] font-bold text-[#707974]">Password</label>
-            <input defaultValue="••••••••" type="password" className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#ebe8e3] bg-[#fcf9f4] focus:outline-none focus:ring-2 focus:ring-[#003527]/30" />
+            <input 
+              value={loginPassword}
+              onChange={e => setLoginPassword(e.target.value)}
+              placeholder="••••••••"
+              type="password" 
+              required
+              className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#ebe8e3] bg-[#fcf9f4] focus:outline-none focus:ring-2 focus:ring-[#003527]/30" 
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <div className="flex justify-between items-center">
+              <label className="text-[12px] font-bold text-[#707974]">MFA / TOTP Security Key</label>
+              <span className="text-[10px] text-[#707974] bg-[#fbf7ee] px-1.5 py-0.5 rounded border border-[#ebe8e3]">6 Digits</span>
+            </div>
+            <input 
+              value={loginTotp}
+              onChange={e => setLoginTotp(e.target.value)}
+              placeholder="123456"
+              type="text" 
+              maxLength={6}
+              className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#ebe8e3] bg-[#fcf9f4] focus:outline-none focus:ring-2 focus:ring-[#003527]/30 text-center font-mono tracking-widest" 
+            />
           </div>
           <button type="submit" className="w-full py-3 bg-[#003527] text-white rounded-xl font-bold text-sm uppercase tracking-wider hover:bg-[#064e3b] transition-all shadow-xs cursor-pointer">
-            Access Core Console
+            {adminLoggingIn ? 'Authenticating Kernel...' : 'Sign In to Super-Admin Kernel'}
           </button>
+          {isDemo && (
+            <button
+              type="button"
+              onClick={() => {
+                setLoginEmail('admin@easyhicare.com');
+                setLoginPassword('adminpassword');
+                setLoginTotp('123456');
+                setLoginError('');
+              }}
+              className="w-full py-2 bg-[#fcf9f4] border border-[#ebe8e3] text-[#707974] rounded-xl text-xs font-semibold hover:bg-[#f0ede9] transition-all cursor-pointer"
+            >
+              Auto-Fill Demo Root (Dev Only)
+            </button>
+          )}
         </form>
       </div>
     );
@@ -179,7 +315,7 @@ export default function App() {
 
       {/* ── Modals for Management & Core ── */}
       <SystemConfigModal open={activeModal === 'settings'} onClose={() => setActiveModal(null)} showToast={showToast} />
-      <AdminProfileModal open={activeModal === 'profile'} onClose={() => setActiveModal(null)} showToast={showToast} onLogout={() => setIsAuthenticated(false)} />
+      <AdminProfileModal open={activeModal === 'profile'} onClose={() => setActiveModal(null)} showToast={showToast} onLogout={() => { httpClient.setAuthToken(null); setIsAuthenticated(false); }} />
       <HubsModal open={activeModal === 'agencies'} onClose={() => setActiveModal(null)} showToast={showToast} />
       <PiiVaultModal open={activeModal === 'vault'} onClose={() => setActiveModal(null)} showToast={showToast} />
       <StreamsModal open={activeModal === 'socket'} onClose={() => setActiveModal(null)} showToast={showToast} />
@@ -302,15 +438,15 @@ export default function App() {
       </aside>
 
       {/* ── Main Application Content (Responsive pl-0 lg:pl-72) ── */}
-      <div className="w-full pl-0 lg:pl-72 flex flex-col min-h-screen">
+      <div className="flex-1 w-full min-w-0 pl-0 lg:pl-72 flex flex-col min-h-screen overflow-x-clip">
         {/* ── Top Header with Management & Core ── */}
-        <header className="bg-[#fcf9f4]/95 backdrop-blur-md border-b border-[#ebe8e3] sticky top-0 z-40 px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <header className="bg-[#fcf9f4]/95 backdrop-blur-md border-b border-[#ebe8e3] sticky top-0 z-40 px-4 sm:px-6 py-2.5 min-h-16 flex flex-wrap items-center justify-between gap-2.5 w-full min-w-0">
           {/* Active section title with mobile menu toggle */}
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1 xl:flex-initial">
             <button
                 type="button"
                 onClick={() => setMobileSidebarOpen(true)}
-                className="lg:hidden p-2 rounded-xl bg-white border border-[#ebe8e3] text-[#003527] flex items-center justify-center cursor-pointer shadow-xs hover:bg-[#f6f3ee]"
+                className="lg:hidden p-2 rounded-xl bg-white border border-[#ebe8e3] text-[#003527] flex items-center justify-center cursor-pointer shadow-xs hover:bg-[#f6f3ee] shrink-0"
                 aria-label="Open sidebar navigation"
               >
                 <span className="material-symbols-outlined text-[20px]">menu</span>
@@ -318,10 +454,11 @@ export default function App() {
             <img
               src={easyHiCareLogo}
               alt="Easy HiCare Logo"
+              className="lg:hidden shrink-0"
               style={{
-                height: 44,
+                height: 40,
                 width: 'auto',
-                maxWidth: 96,
+                maxWidth: 84,
                 borderRadius: 8,
                 objectFit: 'contain',
                 background: '#FFFFFF',
@@ -330,23 +467,23 @@ export default function App() {
                 boxShadow: '0 2px 6px rgba(0,0,0,0.04)'
               }}
             />
-            <div className="flex flex-col leading-tight">
-              <span className="text-sm font-black text-[#003527]">Easy HiCare Pest Solutions</span>
-              <span className="text-[11px] text-[#707974] font-semibold">Central Master Administration &bull; Kernel v4.2</span>
+            <div className="flex flex-col leading-tight min-w-0">
+              <span className="text-sm font-black text-[#003527] truncate">Easy HiCare Pest Solutions</span>
+              <span className="hidden sm:block text-[11px] text-[#707974] font-semibold truncate">Central Master Administration &bull; Kernel v4.2</span>
             </div>
           </div>
 
           {/* Management & Core Controls */}
-          <div className="hidden lg:flex items-center gap-1.5 bg-[#ffffff] p-1 rounded-2xl border border-[#ebe8e3] shadow-xs">
-            <div className="flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-[#003527] bg-[#f0ede9] rounded-xl border border-[#ebe8e3]">
+          <div className="hidden lg:flex flex-wrap items-center gap-1 bg-[#ffffff] p-1 rounded-2xl border border-[#ebe8e3] shadow-xs max-w-full min-w-0">
+            <div className="flex items-center gap-1 px-2 py-1 text-xs font-bold text-[#003527] bg-[#f0ede9] rounded-xl border border-[#ebe8e3]" title="Management & Core">
               <span className="material-symbols-outlined text-[15px] text-[#fea619]">admin_panel_settings</span>
-              <span className="text-[11px] uppercase tracking-wider">Management &amp; Core:</span>
+              <span className="hidden 2xl:inline text-[11px] uppercase tracking-wider">Management &amp; Core:</span>
             </div>
 
             <button
               type="button"
               onClick={() => setActiveModal('agencies')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              className={`flex items-center gap-1 px-2 xl:px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 activeModal === 'agencies'
                   ? 'bg-[#003527] text-white shadow-xs'
                   : 'text-[#404944] hover:text-[#003527] hover:bg-[#f6f3ee]'
@@ -360,7 +497,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setActiveModal('vault')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              className={`flex items-center gap-1 px-2 xl:px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 activeModal === 'vault'
                   ? 'bg-[#003527] text-white shadow-xs'
                   : 'text-[#404944] hover:text-[#003527] hover:bg-[#f6f3ee]'
@@ -374,7 +511,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setActiveModal('socket')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              className={`flex items-center gap-1 px-2 xl:px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 activeModal === 'socket'
                   ? 'bg-[#003527] text-white shadow-xs'
                   : 'text-[#404944] hover:text-[#003527] hover:bg-[#f6f3ee]'
@@ -388,7 +525,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setActiveModal('postgis')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              className={`flex items-center gap-1 px-2 xl:px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 activeModal === 'postgis'
                   ? 'bg-[#003527] text-white shadow-xs'
                   : 'text-[#404944] hover:text-[#003527] hover:bg-[#f6f3ee]'
@@ -401,7 +538,7 @@ export default function App() {
 
             <a
               href="/"
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-[#003527] bg-[#fbf7ee] hover:bg-[#f0ede9] border border-[#ebe8e3] transition-all shadow-2xs"
+              className="flex items-center gap-1 px-2 xl:px-2.5 py-1.5 rounded-xl text-xs font-bold text-[#003527] bg-[#fbf7ee] hover:bg-[#f0ede9] border border-[#ebe8e3] transition-all shadow-2xs whitespace-nowrap"
               title="Return to Universal Home"
             >
               <span className="material-symbols-outlined text-[17px] text-[#003527]">home</span>
@@ -411,7 +548,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setActiveModal('settings')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-2xs ${
+              className={`flex items-center gap-1 px-2 xl:px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-2xs ${
                 activeModal === 'settings'
                   ? 'bg-[#003527] text-white shadow-xs'
                   : 'text-[#003527] bg-[#fbf7ee] hover:bg-[#f0ede9] border border-[#ebe8e3]'
@@ -419,15 +556,17 @@ export default function App() {
               title="System Configuration (Live Kernel)"
             >
               <span className={`material-symbols-outlined text-[17px] ${activeModal === 'settings' ? 'text-[#fea619]' : 'text-[#003527]'}`}>settings_input_component</span>
-              <span>System Configuration</span>
+              <span className="hidden xl:inline">System Configuration</span>
+              <span className="xl:hidden">Config</span>
             </button>
           </div>
 
           {/* Right Status Pill & Actions */}
-          <div className="flex items-center gap-2.5 shrink-0">
-            <div className="hidden sm:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#003527] text-white text-xs font-bold shadow-xs">
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#003527] text-white text-xs font-bold shadow-xs whitespace-nowrap">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>System Core · Production Live</span>
+              <span className="hidden xl:inline">System Core &middot; Production Live</span>
+              <span className="xl:hidden">Production Live</span>
             </div>
 
             <button
@@ -450,7 +589,7 @@ export default function App() {
         </header>
 
         {/* ── Main Content Area ── */}
-        <main className="flex-1 bg-[#fcf9f4]">
+        <main className="flex-1 min-w-0 bg-[#fcf9f4]">
           {activeTab === 'telemetry' && <PlatformOverview showToast={showToast} openSettings={() => setActiveModal('settings')} />}
           {activeTab === 'kyc' && (
             <KycTab
@@ -458,6 +597,9 @@ export default function App() {
               setPendingAgencies={setPendingAgencies}
               approvedAgencies={approvedAgencies}
               setApprovedAgencies={setApprovedAgencies}
+              technicianKycApplications={technicianKycApplications}
+              setTechnicianKycApplications={setTechnicianKycApplications}
+              refreshApplications={refreshAdminApplications}
               showToast={showToast}
               selectedDossier={selectedDossier}
               setSelectedDossier={setSelectedDossier}
@@ -472,6 +614,7 @@ export default function App() {
             />
           )}
           {activeTab === 'financials' && <FinancialsTab showToast={showToast} />}
+          {activeTab === 'services' && <AdminServicesAuditTab showToast={showToast} />}
         </main>
       </div>
     </div>

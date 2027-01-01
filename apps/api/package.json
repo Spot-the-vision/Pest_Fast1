@@ -1,0 +1,17 @@
+{
+  "name": "@pest-free/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/main.js",
+    "dev": "node --watch src/main.js"
+  },
+  "dependencies": {
+    "@pest-free/shared-types": "*",
+    "@pest-free/shared-config": "*",
+    "@pest-free/shared-utils": "*",
+    "zod": "^4.6.5"
+  }
+}
+

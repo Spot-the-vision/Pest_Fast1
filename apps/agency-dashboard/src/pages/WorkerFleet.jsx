@@ -66,9 +66,9 @@ function Sidebar({ onToast, onOpenProfile, profile, mobileOpen = false, onClose 
         </p>
 
         <Link
-          to="/"
+          to="/agency"
           onClick={handleNavClick}
-          title="Dashboard & Live Map"
+          title="Agency Dashboard & Live Map"
           className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[#c2ebdc]/80 hover:bg-white/10 hover:text-white font-medium text-sm transition-all min-w-0 box-border overflow-hidden"
         >
           <span className="material-symbols-outlined text-[19px] shrink-0">map</span>
@@ -76,7 +76,7 @@ function Sidebar({ onToast, onOpenProfile, profile, mobileOpen = false, onClose 
         </Link>
 
         <Link
-          to="/"
+          to="/agency"
           onClick={handleNavClick}
           title="Operations Bar"
           className="w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-[#c2ebdc]/80 hover:bg-white/10 hover:text-white font-medium text-sm transition-all text-left min-w-0 box-border overflow-hidden"
@@ -94,7 +94,7 @@ function Sidebar({ onToast, onOpenProfile, profile, mobileOpen = false, onClose 
         </p>
 
         <Link
-          to="/worker-fleet"
+          to="/agency/worker-fleet"
           onClick={handleNavClick}
           title="Management (Fleet & Rosters)"
           className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-[#064e3b] text-white font-bold text-sm shadow-xs border border-white/15 transition-all min-w-0 box-border overflow-hidden"

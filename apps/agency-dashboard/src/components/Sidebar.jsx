@@ -6,6 +6,7 @@ export default function Sidebar({
   onSelectSection,
   workerKycCount = 0,
   bookingsCount = 4,
+  servicesCount = 7,
   showToast,
   onOpenProfile,
   profile,
@@ -64,12 +65,29 @@ export default function Sidebar({
       <div className="mx-3 mt-3 p-3 rounded-2xl bg-[#064e3b]/80 border border-white/10 shadow-xs shrink-0 overflow-hidden">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-9 h-9 rounded-xl bg-[#003527] border border-white/15 flex items-center justify-center text-[#fea619] shadow-xs font-bold text-xs shrink-0">
-            EP
+            {(profile?.agencyName || 'EcoPest Solutions').slice(0, 2).toUpperCase()}
           </div>
           <div className="flex-1 min-w-0 overflow-hidden">
-            <div className="font-bold text-white text-[13px] truncate">EcoPest Solutions</div>
-            <div className="text-[11px] text-[#80bea6] truncate">Metro Hub #PF-8821</div>
+            <div className="font-bold text-white text-[13px] truncate">{profile?.agencyName || 'EcoPest Solutions'}</div>
+            <div className="text-[11px] text-[#80bea6] truncate">{profile?.hubCode || 'Metro Hub #PF-8821'}</div>
           </div>
+        </div>
+        <div className="mt-2 px-2.5 py-1.5 rounded-xl bg-[#003527] border border-white/15 flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <div className="text-[9px] uppercase tracking-wider text-[#80bea6] font-bold">Tech Onboarding Code</div>
+            <div className="font-mono font-black text-[11px] text-[#fea619] truncate">{profile?.uniqueRegistrationCode || 'EHC-AGY-8821'}</div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              const code = profile?.uniqueRegistrationCode || 'EHC-AGY-8821';
+              navigator.clipboard?.writeText(code);
+              if (showToast) showToast(`Copied Agency Technician Code: ${code}`, 'success');
+            }}
+            className="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[10px] font-bold cursor-pointer shrink-0"
+          >
+            Copy
+          </button>
         </div>
         <div className="mt-2 pt-2 border-t border-white/10 flex items-center justify-between text-[10px]">
           <span className="text-[#c2ebdc] flex items-center gap-1 font-semibold truncate min-w-0">
@@ -102,20 +120,6 @@ export default function Sidebar({
 
         <button
           type="button"
-          onClick={() => handleNavClick('stats')}
-          title="Stats & Telemetry"
-          className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-medium text-sm transition-all text-left cursor-pointer min-w-0 box-border overflow-hidden ${
-            activeSection === 'stats'
-              ? 'bg-[#064e3b] text-white font-bold shadow-xs border border-white/15'
-              : 'text-[#c2ebdc]/80 hover:bg-white/10 hover:text-white'
-          }`}
-        >
-          <span className={`material-symbols-outlined text-[19px] shrink-0 ${activeSection === 'stats' ? 'text-[#fea619]' : 'text-[#80bea6]'}`}>query_stats</span>
-          <span className="truncate min-w-0 flex-1">Stats &amp; Telemetry</span>
-        </button>
-
-        <button
-          type="button"
           onClick={() => handleNavClick('bookings')}
           title="Operations Bar"
           className={`w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl font-medium text-sm transition-all text-left cursor-pointer min-w-0 box-border overflow-hidden ${
@@ -129,6 +133,23 @@ export default function Sidebar({
             <span className="truncate min-w-0 flex-1">Operations Bar</span>
           </span>
           <span className="px-2 py-0.5 rounded-full bg-[#fea619] text-[#1c1c19] text-[11px] font-bold shrink-0 ml-auto whitespace-nowrap">{bookingsCount}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => handleNavClick('services')}
+          title="Services, Pricing & Offers"
+          className={`w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl font-medium text-sm transition-all text-left cursor-pointer min-w-0 box-border overflow-hidden ${
+            activeSection === 'services'
+              ? 'bg-[#064e3b] text-white font-bold shadow-xs border border-white/15'
+              : 'text-[#c2ebdc]/80 hover:bg-white/10 hover:text-white'
+          }`}
+        >
+          <span className="flex items-center gap-2.5 min-w-0 flex-1 overflow-hidden">
+            <span className={`material-symbols-outlined text-[19px] shrink-0 ${activeSection === 'services' ? 'text-[#fea619]' : 'text-[#80bea6]'}`}>pest_control</span>
+            <span className="truncate min-w-0 flex-1">Services &amp; Pricing</span>
+          </span>
+          <span className="px-2 py-0.5 rounded-full bg-[#fea619] text-[#1c1c19] text-[11px] font-bold shrink-0 ml-auto whitespace-nowrap">{servicesCount} Live</span>
         </button>
 
         <p className="text-[10px] uppercase tracking-widest text-[#80bea6] font-bold px-3 mb-1 mt-3 flex items-center gap-1.5 truncate">
@@ -147,8 +168,8 @@ export default function Sidebar({
           }`}
         >
           <span className="flex items-center gap-2.5 min-w-0 flex-1 overflow-hidden">
-            <span className={`material-symbols-outlined text-[19px] shrink-0 ${activeSection === 'kyc' ? 'text-[#fea619]' : 'text-[#80bea6]'}`}>how_to_reg</span>
-            <span className="truncate min-w-0 flex-1">Worker KYC</span>
+            <span className={`material-symbols-outlined text-[19px] shrink-0 ${activeSection === 'kyc' ? 'text-[#fea619]' : 'text-[#80bea6]'}`}>badge</span>
+            <span className="truncate min-w-0 flex-1">Workers &amp; KYC</span>
           </span>
           {workerKycCount > 0 && (
             <span className="px-2 py-0.5 rounded-full bg-[#fea619] text-[#1c1c19] text-[11px] font-bold shrink-0 ml-auto whitespace-nowrap">

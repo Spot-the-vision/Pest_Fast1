@@ -8,6 +8,18 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export default defineConfig({
   base: process.env.VITE_BASE || '/',
   plugins: [react()],
+  server: {
+    proxy: {
+      '/api/v1': {
+        target: 'http://localhost:4000',
+        changeOrigin: true,
+      },
+      '/api/state': {
+        target: 'http://localhost:3000',
+        changeOrigin: true,
+      },
+    },
+  },
   resolve: {
     alias: {
       'ui-kit': path.resolve(__dirname, '../../packages/ui-kit/index.jsx'),

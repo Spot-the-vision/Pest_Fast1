@@ -65,7 +65,7 @@ export default function PlatformOverview({ showToast, openPanel, activePanel }) 
       lng: '77.5946° E',
       currentJob: 'Villa 18, Palm Meadows (Whitefield)',
       address: '#42, 3rd Cross, Indiranagar, Bangalore - 560038',
-      aadhaar: '5841 9920 9012',
+      aadhaar: 'XXXX XXXX 9012',
       policeVerification: 'PV-KA-2024-9182',
       avatar: 'https://lh3.googleusercontent.com/aida-public/AB6AXuAQ56oiWfkhIP0j3xgHhiMRX6lp1HSpWYiJijpHpfhWOn9SGZBZGxlBcbAIjGiocCSQJY1DLegmSRJ_0mxFVs73Wc0FPOqnt0_Wq1dCEXvMHgnXwAntd6HfzlkIu7CHyo1-hiF3RztJeRZsLDn_XCrHyACy9KeQIF4frBZh994gtxVsrvsSZt9velX4m4OFax5HMTogW-mmH70WXNp_OjMAP1oJSQSFuloLvhQS3_MPhMU0dTkyFrbMLw'
     },
@@ -90,7 +90,7 @@ export default function PlatformOverview({ showToast, openPanel, activePanel }) 
       lng: '77.6245° E',
       currentJob: 'Flat 402, Prestige Tower (Koramangala)',
       address: '#19, 5th Main, BTM 2nd Stage, Bangalore - 560076',
-      aadhaar: '3910 8821 7741',
+      aadhaar: 'XXXX XXXX 7741',
       policeVerification: 'PV-KA-2024-8841',
       avatar: 'https://lh3.googleusercontent.com/aida-public/AB6AXuBoRsJ_V_oP6EAIozS1snSEgA5HohnU-xZbGWU71ZQvQ2ZUpfG5FaANjh9GFbm4LxACR-WBLGDufaQNiO1mFq4QTBYTW_HuFc2TBrpWWzEt60Qr0AJaxp1cg0TELsjANQBDwT7cPXkvycQA5kW0RyE_dqrsf9Y8p9InFdlIV4vGlbtWqBAVV37HiaCjTfIKwjDwjw_wCrbeVghDAJqkIP3tKjvSXAsO3Z04XDf8JE1cOgz7hhx1VUV_uA'
     },
@@ -115,7 +115,7 @@ export default function PlatformOverview({ showToast, openPanel, activePanel }) 
       lng: '77.7280° E',
       currentJob: 'Tech Park B4, EPIP Zone (Whitefield)',
       address: '#8, Sunrise Enclave, Hoodi, Bangalore - 560048',
-      aadhaar: '7412 0091 6634',
+      aadhaar: 'XXXX XXXX 6634',
       policeVerification: 'PV-KA-2023-7104',
       avatar: 'https://lh3.googleusercontent.com/aida-public/AB6AXuBtpXqbohD8o_OtcnQE3JEb3k-xc34iCKci3o4x4gRdcmf5LaCLiNQ4Ji0F4zymRZvEt5jvjRWFQX1ToGEo5YfXi2tyRgAVtXaKZB-Wq-h-XfhI4U-emwIjvJrd6tZKsOCyTyWIFFKFL8tEvgZDWtYC5RUuQ86Td9vHR1Z74X1lwpxc-6F8B1UIa548YBzXg3WcOzNgFszXhO17EuCvVAQEkMF1g3PeLOcLgOdWCQXVS-JFB5bXU7tBLA'
     },
@@ -140,7 +140,7 @@ export default function PlatformOverview({ showToast, openPanel, activePanel }) 
       lng: '77.6408° E',
       currentJob: 'Standby at Indiranagar Depot Hub',
       address: '#102, Green Glen, Outer Ring Rd, Bangalore - 560103',
-      aadhaar: '9081 2234 5519',
+      aadhaar: 'XXXX XXXX 5519',
       policeVerification: 'PV-KA-2024-5219',
       avatar: 'https://lh3.googleusercontent.com/aida-public/AB6AXuCZukDRTejlh_FFQ0BTP1KltQEx25abYLOf91fBjfPTP5ziTyXg-jYQKUN6X1dsXKOX9iY41LAiAtxVaPHp1lOIJD8wFZEuJ93bCiEvUqOZPvrhoM4AXEzT3MLiYKTKH_YdePFYWtc2SDA1PlWmaUK-4DZvtCg3nF382rehBClqg4ue4esUM4CWVwrdd9Nh5XEYcxpMlVIVz5fIw2tdvTcSaHxo7O7spWDtARNX99ipjhhMRTuMKaqZuA'
     },
@@ -165,7 +165,7 @@ export default function PlatformOverview({ showToast, openPanel, activePanel }) 
       lng: '77.6271° E',
       currentJob: 'Apt 2B, Koramangala 4th Block',
       address: '#55, 1st Cross, Jayanagar 4th T Block, Bangalore',
-      aadhaar: '4451 9801 2231',
+      aadhaar: 'XXXX XXXX 2231',
       policeVerification: 'PV-KA-2024-6302',
       avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80'
     },
@@ -190,7 +190,7 @@ export default function PlatformOverview({ showToast, openPanel, activePanel }) 
       lng: '77.6974° E',
       currentJob: 'Café Bistro, Marathahalli',
       address: '#71, HAL 3rd Stage, Bangalore - 560075',
-      aadhaar: '8821 3410 9901',
+      aadhaar: 'XXXX XXXX 9901',
       policeVerification: 'PV-KA-2023-4190',
       avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80'
     },
@@ -215,7 +215,7 @@ export default function PlatformOverview({ showToast, openPanel, activePanel }) 
       lng: '77.5680° E',
       currentJob: 'Plot 88, Rajajinagar Industrial Area',
       address: '#12, West Park Road, Malleshwaram, Bangalore',
-      aadhaar: '6610 2239 8812',
+      aadhaar: 'XXXX XXXX 8812',
       policeVerification: 'PV-KA-2024-3120',
       avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&auto=format&fit=crop&q=80'
     },
@@ -240,7 +240,7 @@ export default function PlatformOverview({ showToast, openPanel, activePanel }) 
       lng: '77.5855° E',
       currentJob: 'Standby at Central Fleet Depot',
       address: '#89, Lalbagh Fort Road, Bangalore - 560004',
-      aadhaar: '1290 8841 3320',
+      aadhaar: 'XXXX XXXX 3320',
       policeVerification: 'PV-KA-2024-2901',
       avatar: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=150&auto=format&fit=crop&q=80'
     }
@@ -337,9 +337,9 @@ export default function PlatformOverview({ showToast, openPanel, activePanel }) 
   };
 
   return (
-    <div className="w-full flex flex-col bg-[#fcf9f4]" id="top">
+    <div className="w-full min-w-0 flex flex-col bg-[#fcf9f4]" id="top">
       {/* Sub-header Bar with Quick Toolbar */}
-      <div className="sticky top-16 z-20 bg-[#fcf9f4]/95 backdrop-blur-md border-b border-[#ebe8e3] px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="relative z-20 bg-[#fcf9f4]/95 backdrop-blur-md border-b border-[#ebe8e3] px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-xs text-[#707974] uppercase tracking-wider font-bold">
           <span>Platform Overview</span><span className="text-[#bfc9c3]">/</span>
           <span className="text-[#003527]">Core Telemetry &amp; Fleet Operations</span>
@@ -392,7 +392,7 @@ export default function PlatformOverview({ showToast, openPanel, activePanel }) 
           </div>
         </div>
 
-        <main className="p-6 flex flex-col gap-6">
+        <main className="p-4 sm:p-6 flex flex-col gap-6 min-w-0">
           {/* Recalculate Mesh Progress Banner */}
           {isCalculatingMesh && (
             <div className="p-4 rounded-3xl bg-[#003527]/10 border border-[#003527]/20 flex items-center justify-between animate-pulse shadow-xs">
@@ -443,7 +443,7 @@ export default function PlatformOverview({ showToast, openPanel, activePanel }) 
                 key={i}
                 type="button"
                 onClick={item.action}
-                className="flex items-center gap-3 p-2.5 rounded-2xl hover:bg-[#fcf9f4] transition-colors text-left cursor-pointer border border-transparent hover:border-[#ebe8e3]"
+                className="flex items-center gap-2.5 p-2.5 rounded-2xl hover:bg-[#fcf9f4] transition-colors text-left cursor-pointer border border-transparent hover:border-[#ebe8e3] min-w-0 overflow-hidden"
               >
                 {item.dot ? (
                   <div className="w-3 h-3 rounded-full bg-emerald-500 animate-pulse shrink-0" />
@@ -452,9 +452,9 @@ export default function PlatformOverview({ showToast, openPanel, activePanel }) 
                     <span className={`material-symbols-outlined text-[18px] ${item.color || 'text-[#707974]'}`}>{item.icon}</span>
                   </div>
                 )}
-                <div>
-                  <div className="text-[10px] uppercase tracking-wider text-[#707974] font-bold">{item.label}</div>
-                  <div className="text-[12px] font-bold text-[#1c1c19]">{item.value}</div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-[10px] uppercase tracking-wider text-[#707974] font-bold truncate">{item.label}</div>
+                  <div className="text-[12px] font-bold text-[#1c1c19] truncate">{item.value}</div>
                 </div>
               </button>
             ))}
@@ -497,18 +497,18 @@ export default function PlatformOverview({ showToast, openPanel, activePanel }) 
           </div>
 
           {/* ── Map + Agency Panel ── */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6" id="map-section">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 min-w-0" id="map-section">
             {/* Map — 8 cols */}
-            <div className="lg:col-span-8 rounded-3xl border border-[#ebe8e3] overflow-hidden bg-[#ffffff] shadow-xs flex flex-col">
-              <div className="px-6 py-4 bg-[#fcf9f4] border-b border-[#ebe8e3] flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping" />
-                  <div>
+            <div className="lg:col-span-8 min-w-0 rounded-3xl border border-[#ebe8e3] overflow-hidden bg-[#ffffff] shadow-xs flex flex-col">
+              <div className="px-4 sm:px-6 py-4 bg-[#fcf9f4] border-b border-[#ebe8e3] flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping shrink-0" />
+                  <div className="min-w-0">
                     <div className="font-bold text-[#003527] text-sm">Multi-Agency Real-Time Fleet &amp; Dispatch Map</div>
                     <div className="text-[11px] text-[#707974]">PostGIS 8.5km bounding · 5-sec Socket.IO throttled telemetry stream</div>
                   </div>
                 </div>
-                <div className="flex items-center gap-1 bg-[#f0ede9] p-0.5 rounded-2xl border border-[#ebe8e3]">
+                <div className="flex flex-wrap items-center gap-1 bg-[#f0ede9] p-0.5 rounded-2xl border border-[#ebe8e3] max-w-full">
                   {['All Zones', 'Indiranagar', 'Koramangala', 'Bellandur S7', 'Whitefield'].map(z => (
                     <button
                       key={z}
@@ -618,7 +618,7 @@ export default function PlatformOverview({ showToast, openPanel, activePanel }) 
             </div>
 
             {/* Focused Agency Card — 4 cols */}
-            <div className="lg:col-span-4 flex flex-col gap-4">
+            <div className="lg:col-span-4 min-w-0 flex flex-col gap-4">
               <div className="p-6 rounded-3xl bg-[#ffffff] border border-[#ebe8e3] shadow-xs flex flex-col gap-3">
                 <div className="flex items-center justify-between">
                   <span className="px-3 py-1 rounded-full bg-[#003527]/10 text-[#003527] text-[11px] font-bold border border-[#003527]/20">Primary Partner Hub</span>
@@ -673,16 +673,16 @@ export default function PlatformOverview({ showToast, openPanel, activePanel }) 
                       key={a.name}
                       type="button"
                       onClick={() => { setFocusedAgency(a.name); toast(`Active hub switched to: ${a.name}`); }}
-                      className="flex items-center justify-between p-3 rounded-2xl bg-[#fcf9f4] hover:bg-[#f0ede9] border border-[#ebe8e3] transition-colors w-full text-left cursor-pointer"
+                      className="flex items-center justify-between gap-2 p-3 rounded-2xl bg-[#fcf9f4] hover:bg-[#f0ede9] border border-[#ebe8e3] transition-colors w-full text-left cursor-pointer min-w-0 overflow-hidden"
                     >
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-xl bg-[#003527]/10 flex items-center justify-center font-bold text-[#003527] text-[12px]">{a.code}</div>
-                        <div>
-                          <div className="font-bold text-[#1c1c19] text-sm">{a.name}</div>
-                          <div className="text-[11px] text-[#707974]">{a.id} · {a.techs} Units · {a.success} Success</div>
+                      <div className="flex items-center gap-3 min-w-0 flex-1">
+                        <div className="w-8 h-8 rounded-xl bg-[#003527]/10 flex items-center justify-center font-bold text-[#003527] text-[12px] shrink-0">{a.code}</div>
+                        <div className="min-w-0 flex-1">
+                          <div className="font-bold text-[#1c1c19] text-sm truncate">{a.name}</div>
+                          <div className="text-[11px] text-[#707974] truncate">{a.id} · {a.techs} Units · {a.success} Success</div>
                         </div>
                       </div>
-                      <span className="material-symbols-outlined text-[#707974] text-[18px]">chevron_right</span>
+                      <span className="material-symbols-outlined text-[#707974] text-[18px] shrink-0">chevron_right</span>
                     </button>
                   ))}
                 </div>
@@ -691,7 +691,7 @@ export default function PlatformOverview({ showToast, openPanel, activePanel }) 
           </div>
 
           {/* ── Developer Telemetry Row ── */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 min-w-0">
             {[
               {
                 title: 'Socket.IO Gateway',
@@ -734,11 +734,11 @@ export default function PlatformOverview({ showToast, openPanel, activePanel }) 
                 key={card.title}
                 type="button"
                 onClick={() => setSelectedTelemetryCard(card)}
-                className="p-5 rounded-3xl bg-[#ffffff] border border-[#ebe8e3] shadow-xs hover:shadow-md hover:border-[#003527]/30 transition-all text-left flex flex-col gap-2 group cursor-pointer"
+                className="p-5 rounded-3xl bg-[#ffffff] border border-[#ebe8e3] shadow-xs hover:shadow-md hover:border-[#003527]/30 transition-all text-left flex flex-col gap-2 group cursor-pointer min-w-0 overflow-hidden"
               >
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] uppercase font-bold text-[#707974]">{card.title}</span>
-                  <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${card.tagStyle}`}>{card.tag}</span>
+                <div className="flex flex-wrap items-center justify-between gap-1.5 min-w-0">
+                  <span className="text-[11px] uppercase font-bold text-[#707974] truncate">{card.title}</span>
+                  <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${card.tagStyle}`}>{card.tag}</span>
                 </div>
                 <div className="text-xl font-black text-[#003527]">{card.value}</div>
                 <p className="text-[12px] text-[#707974] leading-relaxed">{card.desc}</p>
@@ -751,20 +751,20 @@ export default function PlatformOverview({ showToast, openPanel, activePanel }) 
           </div>
 
           {/* ── Worker Performance Table (With Pagination & Real Modals) ── */}
-          <div className="rounded-3xl border border-[#ebe8e3] overflow-hidden shadow-xs bg-[#ffffff]" id="workers-section">
-            <div className="px-6 py-4 bg-[#fcf9f4] border-b border-[#ebe8e3] flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="min-w-0 rounded-3xl border border-[#ebe8e3] overflow-hidden shadow-xs bg-[#ffffff]" id="workers-section">
+            <div className="px-4 sm:px-6 py-4 bg-[#fcf9f4] border-b border-[#ebe8e3] flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div>
                 <h2 className="font-bold text-[#003527] text-base">Active Fleet Inspection &amp; Performance Ledger</h2>
                 <p className="text-[12px] text-[#707974]">Real-time status tracking, job assignment logs, and admin cryptographic contact releases.</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <div className="relative">
+                <div className="relative w-full sm:w-auto">
                   <input
                     type="text"
                     placeholder="Search technician, spec..."
                     value={workerSearch}
                     onChange={e => { setWorkerSearch(e.target.value); setCurrentPage(1); }}
-                    className="pl-8 pr-3 py-2 rounded-xl bg-[#ffffff] border border-[#ebe8e3] text-[#1c1c19] text-[12px] focus:outline-none focus:ring-2 focus:ring-[#003527]/30 w-52 shadow-xs"
+                    className="pl-8 pr-3 py-2 rounded-xl bg-[#ffffff] border border-[#ebe8e3] text-[#1c1c19] text-[12px] focus:outline-none focus:ring-2 focus:ring-[#003527]/30 w-full sm:w-52 shadow-xs"
                   />
                   <span className="material-symbols-outlined absolute left-2.5 top-2.5 text-[16px] text-[#707974]">search</span>
                 </div>

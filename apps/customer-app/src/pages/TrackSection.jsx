@@ -16,6 +16,10 @@ import {
   Phone,
   X,
   QrCode,
+  ExternalLink,
+  Smartphone,
+  Copy,
+  Check,
 } from 'lucide-react';
 import { useAppStore } from '../lib/api/store.js';
 import { SAFETY_CHECKLIST_STEPS } from '../lib/api/index.js';
@@ -52,7 +56,7 @@ export function TrackSection({ toast, onNavigate }) {
     if (paymentQrGenerated && !customerPaid && booking?.status === 'COMPLETED') {
       setQrModal(true);
     }
-  }, [paymentQrGenerated, customerPaid]);
+  }, [paymentQrGenerated, customerPaid, booking?.status]);
 
   const rawTotal =
     typeof booking?.price === 'number'
@@ -609,45 +613,183 @@ export function TrackSection({ toast, onNavigate }) {
             </View>
           </View>
 
-          {/* Interactive Payment QR & Warranty Modal */}
+          {/* Interactive Payment Gateway, UPI Apps & Warranty Modal */}
           <ModalDialog
             open={qrModal}
             onClose={() => setQrModal(false)}
-            title={`Scan UPI QR & Complete Payment (Rs. ${rawTotal})`}
-            icon={QrCode}
+            title={`Complete Payment (Rs. ${rawTotal})`}
+            icon={Smartphone}
           >
-            <View style={{ textAlign: 'center', padding: '10px 0' }}>
+            <View style={{ padding: '8px 4px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+              {/* Total Amount Banner */}
               <View
                 style={{
-                  width: 200,
-                  height: 200,
-                  margin: '0 auto 16px',
-                  background: '#FFFFFF',
+                  background: 'linear-gradient(135deg, rgba(0, 53, 39, 0.08) 0%, rgba(16, 185, 129, 0.12) 100%)',
+                  padding: '16px 20px',
                   borderRadius: 16,
-                  border: '2px solid var(--border-strong)',
+                  border: '1.5px solid rgba(0, 53, 39, 0.15)',
                   display: 'flex',
+                  justifyContent: 'space-between',
                   alignItems: 'center',
-                  justifyContent: 'center',
-                  boxShadow: 'var(--shadow-md)',
                 }}
               >
-                <Image
-                  src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=upi://pay?pa=pestfree@okaxis&pn=PestFree&am=${rawTotal}&cu=INR`}
-                  alt="UPI Payment QR Code"
-                  style={{ width: 170, height: 170 }}
-                />
+                <View>
+                  <Text style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--ink-muted)' }}>Total Amount Payable</Text>
+                  <Text style={{ fontSize: '1.5rem', fontWeight: 900, color: 'var(--primary-dark)', letterSpacing: '-0.5px' }}>
+                    Rs. {rawTotal}
+                  </Text>
+                </View>
+                <View style={{ textAlign: 'right' }}>
+                  <Text style={{ fontSize: '0.72rem', fontWeight: 800, padding: '3px 8px', borderRadius: 99, background: 'var(--primary)', color: '#FFFFFF', display: 'inline-block' }}>
+                    Verified UPI
+                  </Text>
+                  <Text style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', marginTop: 2, display: 'block' }}>
+                    easyhicare.ops@icici
+                  </Text>
+                </View>
               </View>
 
-              <View style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--primary-dark)', marginBottom: 4 }}>
-                Rs. {rawTotal} Total Payable
-              </View>
-              <View style={{ fontSize: '0.85rem', color: 'var(--ink-muted)', marginBottom: 18 }}>
-                Scan using Google Pay, PhonePe, Paytm, or BHIM UPI
+              {/* Direct UPI Redirection Buttons */}
+              <View style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <Text style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--ink)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <Smartphone size={16} color="var(--primary)" /> Pay Directly with Installed App:
+                </Text>
+
+                {/* Google Pay */}
+                <TouchableOpacity
+                  type="button"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '12px 16px',
+                    borderRadius: 12,
+                    background: '#FFFFFF',
+                    border: '1.5px solid #4285F4',
+                    boxShadow: '0 2px 6px rgba(66, 133, 244, 0.12)',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s ease',
+                  }}
+                  onClick={() => {
+                    const upiUri = `upi://pay?pa=easyhicare.ops@icici&pn=EasyHiCare&am=${rawTotal}&cu=INR&tn=PestControlService`;
+                    window.location.href = upiUri;
+                    toast('Redirecting to Google Pay...', 'info');
+                  }}
+                >
+                  <View style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <View style={{ width: 34, height: 34, borderRadius: 8, background: '#F8FAFC', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, color: '#4285F4', border: '1px solid #E2E8F0', fontSize: '0.9rem' }}>
+                      GPay
+                    </View>
+                    <View style={{ textAlign: 'left' }}>
+                      <Text style={{ fontWeight: 800, fontSize: '0.92rem', color: '#1E293B', display: 'block' }}>Google Pay</Text>
+                      <Text style={{ fontSize: '0.74rem', color: '#64748B', display: 'block' }}>Tap to open Google Pay app instantly</Text>
+                    </View>
+                  </View>
+                  <ExternalLink size={16} color="#4285F4" />
+                </TouchableOpacity>
+
+                {/* PhonePe */}
+                <TouchableOpacity
+                  type="button"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '12px 16px',
+                    borderRadius: 12,
+                    background: '#FFFFFF',
+                    border: '1.5px solid #5F259F',
+                    boxShadow: '0 2px 6px rgba(95, 37, 159, 0.12)',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s ease',
+                  }}
+                  onClick={() => {
+                    const upiUri = `phonepe://pay?pa=easyhicare.ops@icici&pn=EasyHiCare&am=${rawTotal}&cu=INR&tn=PestControlService`;
+                    window.location.href = upiUri;
+                    toast('Redirecting to PhonePe...', 'info');
+                  }}
+                >
+                  <View style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <View style={{ width: 34, height: 34, borderRadius: 8, background: '#F5F3FF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, color: '#5F259F', border: '1px solid #DDD6FE', fontSize: '0.9rem' }}>
+                      Pe
+                    </View>
+                    <View style={{ textAlign: 'left' }}>
+                      <Text style={{ fontWeight: 800, fontSize: '0.92rem', color: '#1E293B', display: 'block' }}>PhonePe</Text>
+                      <Text style={{ fontSize: '0.74rem', color: '#64748B', display: 'block' }}>Tap to open PhonePe app instantly</Text>
+                    </View>
+                  </View>
+                  <ExternalLink size={16} color="#5F259F" />
+                </TouchableOpacity>
+
+                {/* Paytm & Other UPI Apps */}
+                <TouchableOpacity
+                  type="button"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '12px 16px',
+                    borderRadius: 12,
+                    background: '#FFFFFF',
+                    border: '1.5px solid #00BAF2',
+                    boxShadow: '0 2px 6px rgba(0, 186, 242, 0.12)',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s ease',
+                  }}
+                  onClick={() => {
+                    const upiUri = `upi://pay?pa=easyhicare.ops@icici&pn=EasyHiCare&am=${rawTotal}&cu=INR&tn=PestControlService`;
+                    window.location.href = upiUri;
+                    toast('Opening Paytm / UPI Apps...', 'info');
+                  }}
+                >
+                  <View style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <View style={{ width: 34, height: 34, borderRadius: 8, background: '#F0F9FF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, color: '#00BAF2', border: '1px solid #BAE6FD', fontSize: '0.8rem' }}>
+                      UPI
+                    </View>
+                    <View style={{ textAlign: 'left' }}>
+                      <Text style={{ fontWeight: 800, fontSize: '0.92rem', color: '#1E293B', display: 'block' }}>Paytm / Any UPI App</Text>
+                      <Text style={{ fontSize: '0.74rem', color: '#64748B', display: 'block' }}>BHIM, Paytm, CRED, iMobile, Amazon Pay</Text>
+                    </View>
+                  </View>
+                  <ExternalLink size={16} color="#00BAF2" />
+                </TouchableOpacity>
               </View>
 
+              {/* Or Scan QR Code Section */}
+              <View style={{ textAlign: 'center', borderTop: '1px dashed var(--border)', paddingTop: 14 }}>
+                <Text style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--ink-muted)', marginBottom: 10, display: 'block' }}>
+                  Or scan UPI QR code on second device / technician phone:
+                </Text>
+                <View
+                  style={{
+                    width: 170,
+                    height: 170,
+                    margin: '0 auto 10px',
+                    background: '#FFFFFF',
+                    borderRadius: 14,
+                    border: '1.5px solid var(--border-strong)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    boxShadow: 'var(--shadow-sm)',
+                  }}
+                >
+                  <Image
+                    src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=upi://pay?pa=easyhicare.ops@icici&pn=EasyHiCare&am=${rawTotal}&cu=INR`}
+                    alt="UPI Payment QR Code"
+                    style={{ width: 146, height: 146 }}
+                  />
+                </View>
+                <Text style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
+                  UPI VPA: <span style={{ fontWeight: 700, color: 'var(--ink)' }}>easyhicare.ops@icici</span>
+                </Text>
+              </View>
+
+              {/* Confirm Payment Button */}
               <TouchableOpacity
                 type="button"
                 className="btn btn-success btn-lg btn-block"
+                style={{ marginTop: 6 }}
                 onClick={async () => {
                   await confirmCustomerPayment();
                   setQrModal(false);

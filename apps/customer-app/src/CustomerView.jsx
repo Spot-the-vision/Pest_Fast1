@@ -22,6 +22,7 @@ import { BookSection } from './pages/BookSection.jsx';
 import { TrackSection } from './pages/TrackSection.jsx';
 import { HistorySection } from './pages/HistorySection.jsx';
 import { SafetyGuideSection } from './pages/SafetyGuideSection.jsx';
+import { httpClient } from '@pest-free/api-client';
 
 function useToast() {
   const [toasts, setToasts] = useState([]);
@@ -56,6 +57,7 @@ function ToastStack({ toasts }) {
 
 export default function CustomerView() {
   const [isLandingView, setIsLandingView] = useState(true);
+  const [isCustomerAuthenticated, setIsCustomerAuthenticated] = useState(() => Boolean(httpClient.getAuthToken()));
   const [activeSection, setActiveSection] = useState('book');
   const [helpOpen, setHelpOpen] = useState(false);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
@@ -80,12 +82,18 @@ export default function CustomerView() {
   });
   const [detectingProfileGps, setDetectingProfileGps] = useState(false);
 
-  const { booking, history, syncFromRemote } = useAppStore();
+  const { booking, history, syncFromRemote, paymentQrGenerated, customerPaid } = useAppStore();
   const { toasts, show: toast } = useToast();
 
   useEffect(() => {
-    syncFromRemote();
-    const id = setInterval(() => syncFromRemote(), 3000);
+    if (typeof syncFromRemote === 'function') {
+      syncFromRemote();
+    }
+    const id = setInterval(() => {
+      if (typeof syncFromRemote === 'function') {
+        syncFromRemote();
+      }
+    }, 3000);
     return () => clearInterval(id);
   }, [syncFromRemote]);
 
@@ -96,6 +104,20 @@ export default function CustomerView() {
     if (document.body) document.body.scrollTop = 0;
   }, [activeSection, isLandingView]);
 
+  const hasActiveBooking = Boolean(
+    booking &&
+    booking.status &&
+    booking.status !== 'CANCELLED' &&
+    (booking.status !== 'COMPLETED' || (Boolean(paymentQrGenerated) && !Boolean(customerPaid)))
+  );
+
+  // Auto fallback to 'book' if active section is 'track' but there is no active booking
+  useEffect(() => {
+    if (!hasActiveBooking && activeSection === 'track') {
+      setActiveSection('book');
+    }
+  }, [hasActiveBooking, activeSection]);
+
   const navItems = [
     {
       id: 'book',
@@ -103,17 +125,21 @@ export default function CustomerView() {
       icon: Bug,
       badge: 'AI Quote',
     },
-    {
-      id: 'track',
-      label: 'Live Tracking & OTP',
-      icon: Navigation,
-      badge: booking && booking.status !== 'CANCELLED' ? booking.status.replace(/_/g, ' ') : 'Idle',
-    },
+    ...(hasActiveBooking
+      ? [
+        {
+          id: 'track',
+          label: 'Active Bookings',
+          icon: Navigation,
+          badge: booking?.status === 'ON_THE_WAY' ? 'On The Way' : (booking?.status ? booking.status.replace(/_/g, ' ') : 'Active'),
+        },
+      ]
+      : []),
     {
       id: 'history',
       label: 'History & Warranty',
       icon: History,
-      badge: `${history.length} Past`,
+      badge: `${history?.length ?? 4} Past`,
     },
     {
       id: 'safety',
@@ -204,11 +230,11 @@ export default function CustomerView() {
             >
               {profileDraft.name
                 ? profileDraft.name
-                    .split(' ')
-                    .map((n) => n[0])
-                    .join('')
-                    .slice(0, 2)
-                    .toUpperCase()
+                  .split(' ')
+                  .map((n) => n[0])
+                  .join('')
+                  .slice(0, 2)
+                  .toUpperCase()
                 : 'AK'}
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
@@ -423,9 +449,20 @@ export default function CustomerView() {
             <TouchableOpacity
               type="button"
               className="btn btn-primary"
-              onClick={() => {
+              onClick={async () => {
                 setUserProfile({ ...profileDraft });
                 setProfileModalOpen(false);
+                if (httpClient.getAuthToken()) {
+                  try {
+                    await httpClient.post('/customers/me/addresses', {
+                      label: 'Home',
+                      addressLine: profileDraft.addressText,
+                      locality: profileDraft.locality,
+                      pincode: '560011',
+                      coordinates: profileDraft.coords,
+                    });
+                  } catch (_) { }
+                }
                 toast('✓ Customer profile and house location updated successfully!', 'success');
               }}
             >
@@ -474,6 +511,8 @@ export default function CustomerView() {
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: 12,
               borderBottom: '1px solid var(--border)',
               background: 'var(--surface)',
             }}
@@ -494,7 +533,7 @@ export default function CustomerView() {
               </View>
             </View>
 
-            <View style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <View style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
               <Text className="badge badge-green" style={{ fontSize: '0.78rem', padding: '6px 12px' }}>
                 <ShieldCheck size={14} /> Govt Approved CIB&RC &bull; ISO 9001:2015
               </Text>
@@ -508,7 +547,7 @@ export default function CustomerView() {
           </nav>
 
           {/* Active Booking Live Notification Banner (If active job exists) */}
-          {booking && booking.status !== 'CANCELLED' && (
+          {hasActiveBooking && booking && (
             <View
               style={{
                 background: 'linear-gradient(90deg, #064E3B 0%, #047857 100%)',
@@ -615,7 +654,7 @@ export default function CustomerView() {
                   gap: 12,
                 }}
               >
-                <View style={{ display: 'flex', flexDirection: 'column' }}>
+                <View style={{ display: 'flex', flexDirection: 'column', textAlign: 'left' }}>
                   <Text style={{ color: '#A7F3D0', fontWeight: 800, fontSize: '0.82rem', textTransform: 'uppercase', letterSpacing: 1 }}>
                     Live Precision House Spraying Operation
                   </Text>
@@ -679,6 +718,7 @@ export default function CustomerView() {
                 testID="hero-book-demo-btn"
                 style={{
                   flex: '1 1 320px',
+                  maxWidth: '100%',
                   padding: '16px 28px',
                   borderRadius: 14,
                   cursor: 'pointer',
@@ -751,11 +791,11 @@ export default function CustomerView() {
                   <div className="customer-avatar" style={{ flexShrink: 0 }}>
                     {userProfile.name
                       ? userProfile.name
-                          .split(' ')
-                          .map((n) => n[0])
-                          .join('')
-                          .slice(0, 2)
-                          .toUpperCase()
+                        .split(' ')
+                        .map((n) => n[0])
+                        .join('')
+                        .slice(0, 2)
+                        .toUpperCase()
                       : 'AS'}
                   </div>
                   <div style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
@@ -785,27 +825,17 @@ export default function CustomerView() {
               <Text className="nav-section-label">Customer Portal</Text>
               {navItems.map((item) => {
                 const Icon = item.icon;
-                const isActive = item.id === 'home' ? isLandingView : (!isLandingView && activeSection === item.id);
+                const isActive = activeSection === item.id;
                 return (
                   <TouchableOpacity
                     key={item.id}
                     className={`sidebar-nav-btn ${isActive ? 'active' : ''}`}
                     onPress={() => {
-                      if (item.id === 'home') {
-                        setIsLandingView(true);
-                      } else {
-                        setIsLandingView(false);
-                        setActiveSection(item.id);
-                      }
+                      setActiveSection(item.id);
                       setMobileNavOpen(false);
                     }}
                     onClick={() => {
-                      if (item.id === 'home') {
-                        setIsLandingView(true);
-                      } else {
-                        setIsLandingView(false);
-                        setActiveSection(item.id);
-                      }
+                      setActiveSection(item.id);
                       setMobileNavOpen(false);
                     }}
                     accessibilityRole="button"
@@ -839,6 +869,8 @@ export default function CustomerView() {
                   transition: 'all 0.15s ease',
                 }}
                 onClick={() => {
+                  httpClient.setAuthToken(null);
+                  setIsCustomerAuthenticated(false);
                   setIsLandingView(true);
                   setMobileNavOpen(false);
                   toast('Logged out successfully. Returned to Home.', 'info');
@@ -921,7 +953,26 @@ export default function CustomerView() {
 
             <View className="web-page">
               {activeSection === 'book' && (
-                <BookSection toast={toast} onNavigate={setActiveSection} userProfile={userProfile} />
+                <BookSection
+                  toast={toast}
+                  onNavigate={setActiveSection}
+                  userProfile={userProfile}
+                  isAuthenticated={isCustomerAuthenticated}
+                  onAuthSuccess={(verifiedUser) => {
+                    const updatedProfile = {
+                      ...userProfile,
+                      name: verifiedUser.name || userProfile.name,
+                      email: verifiedUser.email || userProfile.email,
+                      phone: verifiedUser.phone || userProfile.phone,
+                      addressText: verifiedUser.addressText || userProfile.addressText,
+                      locality: verifiedUser.locality || userProfile.locality,
+                      coords: verifiedUser.coords || userProfile.coords,
+                    };
+                    setUserProfile(updatedProfile);
+                    setProfileDraft(updatedProfile);
+                    setIsCustomerAuthenticated(true);
+                  }}
+                />
               )}
               {activeSection === 'track' && (
                 <TrackSection toast={toast} onNavigate={setActiveSection} />

@@ -1,4 +1,7 @@
-# Implementation Plan — Pest Free
+# Implementation Plan — Pest Free (SUPERSEDED)
+
+> [!WARNING]
+> **SUPERSEDED DOCUMENT (CR-7)**: This initial 2-week prototype plan has been superseded by [`docs/COMPLETE_IMPLEMENTATION_PLAN.md`](./COMPLETE_IMPLEMENTATION_PLAN.md) and [`docs/BACKEND_IMPLEMENTATION_PLAN.md`](./BACKEND_IMPLEMENTATION_PLAN.md). Do not execute tasks from this file.
 
 Single-agency build. Target: working prototype in 1 week, full app in 2 weeks, built heavily with AI IDE
 agents (each agent should read the root `AGENTS.md` + its app's `AGENTS.md` first).

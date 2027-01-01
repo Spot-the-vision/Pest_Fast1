@@ -6,10 +6,30 @@ import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const localVite = path.resolve(__dirname, 'node_modules', 'vite', 'bin', 'vite.js');
-const rootVite = path.resolve(__dirname, '..', '..', 'node_modules', 'vite', 'bin', 'vite.js');
-const hasLocalVite = fs.existsSync(localVite);
-const hasRootVite = fs.existsSync(rootVite);
+function findViteBin() {
+  const candidates = [
+    path.resolve(__dirname, 'node_modules', 'vite', 'bin', 'vite.js'),
+    path.resolve(__dirname, 'node_modules', '.pnpm', 'vite@8.3.5', 'node_modules', 'vite', 'bin', 'vite.js'),
+    path.resolve(__dirname, '..', '..', 'node_modules', 'vite', 'bin', 'vite.js'),
+  ];
+  for (const c of candidates) {
+    if (fs.existsSync(c)) return c;
+  }
+  const pnpmDir = path.resolve(__dirname, 'node_modules', '.pnpm');
+  if (fs.existsSync(pnpmDir)) {
+    try {
+      const entries = fs.readdirSync(pnpmDir);
+      const viteEntry = entries.find(e => e.startsWith('vite@'));
+      if (viteEntry) {
+        const p = path.resolve(pnpmDir, viteEntry, 'node_modules', 'vite', 'bin', 'vite.js');
+        if (fs.existsSync(p)) return p;
+      }
+    } catch (_) {}
+  }
+  return null;
+}
+
+const viteBin = findViteBin();
 
 // Check if a port is available
 function isPortAvailable(port) {
@@ -32,13 +52,44 @@ async function findAvailablePort(startPort) {
   return port;
 }
 
+const targetArg = process.argv[2] ? process.argv[2].toLowerCase() : 'all';
+
+const APP_CONFIGS = {
+  admin: { dir: 'apps/admin-dashboard', port: 5174, name: 'Admin Dashboard' },
+  agency: { dir: 'apps/agency-dashboard', port: 5175, name: 'Agency Operations' },
+  worker: { dir: 'apps/worker-app', port: 5176, name: 'Technician Field Console' },
+  customer: { dir: 'apps/customer-app', port: 3000, name: 'Customer Web App' },
+  all: { dir: 'apps/customer-app', port: 3000, name: 'Unified Easy HiCare Server' },
+};
+
+const selectedConfig = APP_CONFIGS[targetArg] || {
+  dir: 'apps/customer-app',
+  port: !isNaN(parseInt(targetArg, 10)) ? parseInt(targetArg, 10) : 3000,
+  name: 'Unified Easy HiCare Server',
+};
+
 const requestedPort = parseInt(
-  process.env.PORT || process.env.CUSTOMER_PORT || (process.argv[2] && !isNaN(parseInt(process.argv[2], 10)) ? process.argv[2] : '3000'),
+  process.env.PORT || process.env.CUSTOMER_PORT || selectedConfig.port,
   10
 );
 
-const isMultiMode = process.argv.includes('--multi');
-const target = (process.argv[2] || 'unified').toLowerCase();
+function spawnApiServer(apiPort = 4000) {
+  const apiPath = path.resolve(__dirname, 'apps/api/src/main.js');
+  if (!fs.existsSync(apiPath)) return null;
+  const child = spawn(process.execPath, [apiPath], {
+    cwd: path.resolve(__dirname, 'apps/api'),
+    stdio: 'inherit',
+    env: {
+      ...process.env,
+      PORT: String(apiPort),
+      FORCE_COLOR: '1',
+    },
+  });
+  child.on('error', (err) => {
+    console.error(`\x1b[31m[API Server] Error:\x1b[0m`, err);
+  });
+  return child;
+}
 
 function spawnViteApp(appDir, port, name, apiUrl) {
   const env = {
@@ -48,14 +99,8 @@ function spawnViteApp(appDir, port, name, apiUrl) {
   };
 
   let child;
-  if (hasLocalVite) {
-    child = spawn(process.execPath, [localVite, '--port', String(port), '--strictPort', 'false'], {
-      cwd: appDir,
-      stdio: 'inherit',
-      env
-    });
-  } else if (hasRootVite) {
-    child = spawn(process.execPath, [rootVite, '--port', String(port), '--strictPort', 'false'], {
+  if (viteBin) {
+    child = spawn(process.execPath, [viteBin, '--port', String(port), '--strictPort', 'false'], {
       cwd: appDir,
       stdio: 'inherit',
       env
@@ -77,58 +122,36 @@ function spawnViteApp(appDir, port, name, apiUrl) {
 }
 
 async function main() {
-  if (isMultiMode) {
-    // Legacy multi-port mode (spawns 4 ports)
-    const APPS = {
-      customer: { name: 'Customer App', dir: 'apps/customer-app', defaultPort: 3000, port: 3000 },
-      admin: { name: 'Admin Dashboard', dir: 'apps/admin-dashboard', defaultPort: 5174, port: 5174 },
-      agency: { name: 'Agency Dashboard', dir: 'apps/agency-dashboard', defaultPort: 5175, port: 5175 },
-      worker: { name: 'Worker App', dir: 'apps/worker-app', defaultPort: 5176, port: 5176 },
-    };
-
-    for (const [k, app] of Object.entries(APPS)) {
-      app.port = await findAvailablePort(app.defaultPort);
-    }
-
-    const apiUrl = `http://localhost:${APPS.customer.port}`;
-    console.log('\n======================================================');
-    console.log('  🚀 Starting Multi-Port Legacy Mode');
-    console.log('======================================================');
-    Object.entries(APPS).forEach(([k, app]) => {
-      console.log(`  • ${app.name.padEnd(18)}: http://localhost:${app.port}`);
-    });
-    console.log(`  • Shared State API  : ${apiUrl}/api/state`);
-    console.log('======================================================\n');
-
-    const children = Object.values(APPS).map(a => spawnViteApp(path.resolve(__dirname, a.dir), a.port, a.name, apiUrl));
-    const cleanup = () => { children.forEach(c => { try { c.kill(); } catch (_) {} }); process.exit(0); };
-    process.on('SIGINT', cleanup);
-    process.on('SIGTERM', cleanup);
-    return;
-  }
-
-  // DEFAULT / RECOMMENDED: Unified Single-Port Host
+  // Enforce Unified Single-Port Host (All 4 dashboards accessible via single dynamic port + URL paths)
   const dynamicPort = await findAvailablePort(requestedPort);
   if (dynamicPort !== requestedPort) {
     console.log(`\x1b[33m[Notice]\x1b[0m Port ${requestedPort} is occupied. Dynamically allocated port ${dynamicPort}`);
   }
 
-  const appDir = path.resolve(__dirname, 'apps/customer-app');
+  const appDir = path.resolve(__dirname, selectedConfig.dir);
   const baseUrl = `http://localhost:${dynamicPort}`;
+  const apiPort = parseInt(process.env.API_PORT || '4000', 10);
 
   console.log('\n========================================================================');
-  console.log(`  🚀 Easy HiCare Unified Platform Running on Single Dynamic Port ${dynamicPort}`);
+  console.log(`  🚀 Easy HiCare (${selectedConfig.name}) Running on Port ${dynamicPort}`);
   console.log('========================================================================');
-  console.log(`  • 🛒 Customer Portal    : ${baseUrl}/customer  (or ${baseUrl}/)`);
-  console.log(`  • 🔧 Technician Field   : ${baseUrl}/technician`);
-  console.log(`  • 🏢 Agency Operations  : ${baseUrl}/agency`);
-  console.log(`  • 🛡️ Super-Admin Kernel : ${baseUrl}/admin`);
-  console.log(`  • ⚡ Shared Live API     : ${baseUrl}/api/state`);
+  if (targetArg === 'all' || !APP_CONFIGS[targetArg]) {
+    console.log(`  • 🛒 Customer Portal    : ${baseUrl}/customer  (or ${baseUrl}/)`);
+    console.log(`  • 🔧 Technician Field   : ${baseUrl}/technician`);
+    console.log(`  • 🏢 Agency Operations  : ${baseUrl}/agency`);
+    console.log(`  • 🛡️ Super-Admin Kernel : ${baseUrl}/admin`);
+    console.log(`  • ⚡ Development Proxy  : ${baseUrl}/api/state (dev only)`);
+  } else {
+    console.log(`  • 🌐 Target Application : ${selectedConfig.name} at ${baseUrl}`);
+  }
+  console.log(`  • 🔌 Backend API Kernel : http://localhost:${apiPort} (routes: /api/v1/*)`);
   console.log('========================================================================\n');
 
-  const child = spawnViteApp(appDir, dynamicPort, 'Unified Easy HiCare Server', baseUrl);
+  const apiChild = spawnApiServer(apiPort);
+  const child = spawnViteApp(appDir, dynamicPort, selectedConfig.name, baseUrl);
   const cleanup = () => {
-    try { child.kill(); } catch (_) {}
+    try { if (child) child.kill(); } catch (_) {}
+    try { if (apiChild) apiChild.kill(); } catch (_) {}
     process.exit(0);
   };
   process.on('SIGINT', cleanup);

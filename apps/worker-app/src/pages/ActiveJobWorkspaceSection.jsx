@@ -12,6 +12,7 @@ import {
   FastForward,
   Check,
   MapPin,
+  ShieldCheck,
 } from 'lucide-react';
 import { useAppStore } from '../lib/api/store.js';
 import { WorkerMiniMap } from '../components/WorkerMiniMap.jsx';
@@ -49,6 +50,7 @@ export function ActiveJobWorkspaceSection({ toast, onNavigate }) {
   } = useAppStore();
 
   const [inExecutionView, setInExecutionView] = useState(false);
+  const isDemoMode = Boolean(import.meta.env.DEV && import.meta.env.VITE_DEMO_MODE === 'true');
 
   // Auto-switch to execution view if en route or later
   useEffect(() => {
@@ -251,7 +253,7 @@ export function ActiveJobWorkspaceSection({ toast, onNavigate }) {
                     <Navigation size={18} color="var(--primary)" />
                     <Text>En Route to Customer Doorstep</Text>
                   </h3>
-                  {etaSeconds > 0 && (
+                  {isDemoMode && etaSeconds > 0 && (
                     <TouchableOpacity
                       className="btn btn-outline btn-sm"
                       onClick={() => {
@@ -353,11 +355,13 @@ export function ActiveJobWorkspaceSection({ toast, onNavigate }) {
                 </View>
               ) : booking.status === 'ARRIVED' ? (
                 <View>
-                  <View style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 8 }}>
-                    <TouchableOpacity className="btn btn-outline btn-sm" onClick={fillDemoOtp}>
-                      Auto-Fill Customer OTP ({startOtp || booking?.startOtp || '4058'})
-                    </TouchableOpacity>
-                  </View>
+                  {isDemoMode && (
+                    <View style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 8 }}>
+                      <TouchableOpacity className="btn btn-outline btn-sm" onClick={fillDemoOtp}>
+                        Demo: Auto-Fill OTP
+                      </TouchableOpacity>
+                    </View>
+                  )}
                   <View className="otp-row" style={{ marginBottom: 12 }}>
                     {otpDigits.map((digit, i) => (
                       <TextInput
@@ -506,22 +510,24 @@ export function ActiveJobWorkspaceSection({ toast, onNavigate }) {
                         ? 'Customer submitted their review! Ask them for the 4-digit Completion PIN displayed on their screen:'
                         : 'Waiting for homeowner to submit mandatory review in Customer App. Once reviewed, PIN unlocks on customer screen:'}
                     </p>
-                    <View style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 8, gap: 6, flexWrap: 'wrap' }}>
-                      {!customerReview && (
-                        <TouchableOpacity
-                          className="btn btn-outline btn-sm"
-                          onClick={async () => {
-                            await workerSimulateCustomerReview();
-                            toast('Simulated customer 5-star review! PIN unlocked on customer dashboard.', 'success');
-                          }}
-                        >
-                          Simulate Customer Review
+                    {isDemoMode && (
+                      <View style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 8, gap: 6, flexWrap: 'wrap' }}>
+                        {!customerReview && (
+                          <TouchableOpacity
+                            className="btn btn-outline btn-sm"
+                            onClick={async () => {
+                              await workerSimulateCustomerReview();
+                              toast('Simulated customer 5-star review! PIN unlocked on customer dashboard.', 'success');
+                            }}
+                          >
+                            Simulate Customer Review
+                          </TouchableOpacity>
+                        )}
+                        <TouchableOpacity className="btn btn-outline btn-sm" onClick={fillDemoCompPin}>
+                          Auto-Fill PIN ({completionPin || '1666'})
                         </TouchableOpacity>
-                      )}
-                      <TouchableOpacity className="btn btn-outline btn-sm" onClick={fillDemoCompPin}>
-                        Auto-Fill PIN ({completionPin || '1666'})
-                      </TouchableOpacity>
-                    </View>
+                      </View>
+                    )}
                     <View className="otp-row" style={{ marginBottom: 12 }}>
                       {compPinDigits.map((digit, i) => (
                         <TextInput
@@ -707,15 +713,12 @@ export function ActiveJobWorkspaceSection({ toast, onNavigate }) {
                   <Text style={{ fontSize: '0.78rem', color: 'var(--ink-muted)', maxWidth: 320 }}>
                     Homeowner address and turn-by-turn navigation radar unlock as soon as the Agency grants 1-time clearance.
                   </Text>
-                  <TouchableOpacity
-                    className="btn btn-primary btn-sm"
-                    onClick={async () => {
-                      await agencyApproveBooking();
-                      toast('Agency cleared dispatch! Map and GPS navigation unlocked.', 'success');
-                    }}
+                  <View
+                    className="btn btn-outline btn-sm"
+                    style={{ opacity: 0.85, cursor: 'not-allowed', backgroundColor: '#fcf9f4', color: '#707974' }}
                   >
-                    <CheckCircle2 size={14} /> Grant Agency Clearance
-                  </TouchableOpacity>
+                    <ShieldCheck size={14} /> Pending Agency Dispatch Release
+                  </View>
                 </View>
               ) : (
                 /* State: Unlocked -> Mini map preview + Continue & Navigate button */

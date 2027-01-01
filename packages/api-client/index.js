@@ -1,11 +1,14 @@
 /**
  * Universal Easy HiCare Real-Time State Client
- * Manages atomic cross-port synchronization against `/api/state`.
+ * Manages atomic synchronization against `/api/state` and provides standardized HTTP client.
  */
+
+export * from './http.js';
+export * from './resources.js';
 
 export const DEFAULT_API_URL =
   (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_URL) ||
-  (typeof window !== 'undefined' && window.location.port === '3000'
+  (typeof window !== 'undefined'
     ? ''
     : 'http://localhost:3000');
 
@@ -29,6 +32,7 @@ export async function pushLiveState(stateUpdate, baseUrl = DEFAULT_API_URL) {
       body: JSON.stringify(stateUpdate),
     });
     if (!res.ok) return null;
+    if (res.status === 204) return true;
     return await res.json();
   } catch (err) {
     return null;
@@ -42,6 +46,7 @@ export async function resetLiveState(baseUrl = DEFAULT_API_URL) {
       headers: { 'Content-Type': 'application/json' },
     });
     if (!res.ok) return null;
+    if (res.status === 204) return true;
     return await res.json();
   } catch (err) {
     return null;

@@ -27,8 +27,6 @@ export function WorkerOverviewSection({ toast, onNavigate }) {
       ratingSub: 'Across 428 customer ratings',
       success: '99.4%',
       successSub: 'Zero re-treatment claims',
-      payout: 'Rs. 1,050',
-      payoutSub: 'Direct bank transfer via IMPS',
     },
     'This Week': {
       jobs: '28 Jobs',
@@ -37,8 +35,6 @@ export function WorkerOverviewSection({ toast, onNavigate }) {
       ratingSub: '98.8% 5-Star customer reviews',
       success: '99.6%',
       successSub: '100% CIB&RC safety compliance',
-      payout: 'Rs. 7,420',
-      payoutSub: 'Credited to ICICI A/c ...4819',
     },
     'This Month': {
       jobs: '112 Jobs',
@@ -47,8 +43,6 @@ export function WorkerOverviewSection({ toast, onNavigate }) {
       ratingSub: '428 Lifetime 5-Star ratings',
       success: '99.5%',
       successSub: 'Zero chemical spill incidents',
-      payout: 'Rs. 29,800',
-      payoutSub: 'Includes performance bonuses',
     },
   };
 
@@ -58,7 +52,8 @@ export function WorkerOverviewSection({ toast, onNavigate }) {
     typeof booking?.price === 'number'
       ? booking.price
       : booking?.price?.total ?? booking?.pricing?.total ?? 1600;
-  const workerPayout = incomingJob?.payout ?? Math.round(rawPrice * 0.55);
+
+  const workerPayout = booking?.payout || incomingJob?.payout || Math.round(rawPrice * 0.55);
 
   const lat = booking?.coords?.lat || 12.9250;
   const lng = booking?.coords?.lng || 77.5938;
@@ -79,7 +74,7 @@ export function WorkerOverviewSection({ toast, onNavigate }) {
           border: '1px solid var(--border)',
         }}
       >
-        <View>
+        <View style={{ flex: '1 1 240px', minWidth: 0 }}>
           <Text style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--ink)' }}>
             Technician Performance Metrics
           </Text>
@@ -88,8 +83,8 @@ export function WorkerOverviewSection({ toast, onNavigate }) {
           </Text>
         </View>
 
-        {/* Toggle [ Today ] [ This Week ] [ This Month ] */}
-        <View style={{ display: 'flex', background: 'var(--surface)', padding: 4, borderRadius: 12, border: '1px solid var(--border-strong)' }}>
+        {/* Toggle [ Today ] [ This Week ] [ This Month ] with Static Widths */}
+        <View style={{ display: 'flex', background: 'var(--surface)', padding: 4, borderRadius: 12, border: '1px solid var(--border-strong)', flexShrink: 0 }}>
           {['Today', 'This Week', 'This Month'].map((p) => (
             <TouchableOpacity
               key={p}
@@ -100,10 +95,17 @@ export function WorkerOverviewSection({ toast, onNavigate }) {
                 fontSize: '0.85rem',
                 fontWeight: 700,
                 cursor: 'pointer',
+                minWidth: 96,
+                textAlign: 'center',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+                boxSizing: 'border-box',
                 background: period === p ? 'var(--primary)' : 'transparent',
                 color: period === p ? '#FFFFFF' : 'var(--ink)',
                 border: 'none',
-                transition: 'all 0.2s ease',
+                transition: 'background 0.18s ease, color 0.18s ease',
               }}
             >
               {p}
@@ -112,8 +114,8 @@ export function WorkerOverviewSection({ toast, onNavigate }) {
         </View>
       </View>
 
-      {/* 4 Responsive Metric Cards */}
-      <View className="dashboard-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16 }}>
+      {/* 3 Responsive Metric Cards (Payout Removed) */}
+      <View className="dashboard-grid-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 16 }}>
         <View className="kpi-card" style={{ borderLeft: '4px solid var(--primary)' }}>
           <View className="kpi-top">
             <Text style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--ink-muted)' }}>Jobs Accomplished</Text>
@@ -139,15 +141,6 @@ export function WorkerOverviewSection({ toast, onNavigate }) {
           </View>
           <View className="kpi-value" style={{ fontSize: '1.85rem', fontWeight: 800, color: 'var(--success)' }}>{curr.success}</View>
           <View className="kpi-foot">{curr.successSub}</View>
-        </View>
-
-        <View className="kpi-card" style={{ borderLeft: '4px solid var(--primary-dark)' }}>
-          <View className="kpi-top">
-            <Text style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--ink-muted)' }}>Total Payout Accrued</Text>
-            <IndianRupee size={18} color="var(--primary-dark)" />
-          </View>
-          <View className="kpi-value" style={{ fontSize: '1.85rem', fontWeight: 800, color: 'var(--primary-dark)' }}>{curr.payout}</View>
-          <View className="kpi-foot">{curr.payoutSub}</View>
         </View>
       </View>
 
@@ -255,15 +248,12 @@ export function WorkerOverviewSection({ toast, onNavigate }) {
               </View>
 
               {!contactUnlocked ? (
-                <TouchableOpacity
-                  className="btn btn-primary btn-block"
-                  onClick={async () => {
-                    await agencyApproveBooking();
-                    toast('Agency approved job! Actual customer details & GPS unlocked.', 'success');
-                  }}
+                <View
+                  className="btn btn-outline btn-block text-xs font-semibold py-3 flex items-center justify-center gap-2"
+                  style={{ opacity: 0.85, cursor: 'not-allowed', backgroundColor: '#fcf9f4', color: '#707974' }}
                 >
-                  <CheckCircle2 size={16} /> Grant Agency 1-Time Approval
-                </TouchableOpacity>
+                  <ShieldCheck size={16} /> Awaiting Agency Dispatch Clearance
+                </View>
               ) : (
                 <TouchableOpacity
                   className="btn btn-primary btn-block"
