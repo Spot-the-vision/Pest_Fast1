@@ -1,5 +1,35 @@
 import crypto from 'node:crypto';
 import { hashPassword, hashOtp, verifyOtpCode } from '../auth/token.js';
+import { dbSync } from './supabaseSync.js';
+
+function persistedMap(rawMap, onSet) {
+  return {
+    get: (k) => rawMap.get(k),
+    has: (k) => rawMap.has(k),
+    delete: (k) => rawMap.delete(k),
+    clear: () => rawMap.clear(),
+    values: () => rawMap.values(),
+    keys: () => rawMap.keys(),
+    entries: () => rawMap.entries(),
+    [Symbol.iterator]: () => rawMap[Symbol.iterator](),
+    get size() { return rawMap.size; },
+    set(k, v) {
+      rawMap.set(k, v);
+      onSet(v, k);
+      return this;
+    },
+  };
+}
+
+function persistedArray(rawArr, onPush) {
+  const origPush = rawArr.push.bind(rawArr);
+  rawArr.push = (...items) => {
+    const res = origPush(...items);
+    for (const item of items) onPush(item);
+    return res;
+  };
+  return rawArr;
+}
 
 // Pre-seeded users for immediate development, sandbox, and automated testing
 const seedAdminId = 'usr-admin-001';
@@ -7,7 +37,7 @@ const seedAgencyId = 'usr-agency-001';
 const seedTechId = 'usr-tech-001';
 const seedCustomerId = 'usr-cust-001';
 
-const users = new Map([
+const rawUsers = new Map([
   [
     seedAdminId,
     {
@@ -94,7 +124,7 @@ const users = new Map([
   ],
 ]);
 
-const customerProfiles = new Map([
+const rawCustomerProfiles = new Map([
   [
     seedCustomerId,
     {
@@ -108,7 +138,7 @@ const customerProfiles = new Map([
   ],
 ]);
 
-const customerAddresses = new Map([
+const rawCustomerAddresses = new Map([
   [
     'addr-cust-001',
     {
@@ -124,7 +154,7 @@ const customerAddresses = new Map([
   ],
 ]);
 
-const agencyProfiles = new Map([
+const rawAgencyProfiles = new Map([
   [
     seedAgencyId,
     {
@@ -150,7 +180,7 @@ const agencyProfiles = new Map([
   ],
 ]);
 
-const agencyApplications = new Map([
+const rawAgencyApplications = new Map([
   [
     'AGY-104',
     {
@@ -187,7 +217,7 @@ const agencyApplications = new Map([
   ],
 ]);
 
-const technicianProfiles = new Map([
+const rawTechnicianProfiles = new Map([
   [
     seedTechId,
     {
@@ -225,7 +255,7 @@ const technicianProfiles = new Map([
   ],
 ]);
 
-const kycApplications = new Map([
+const rawKycApplications = new Map([
   [
     'kyc-app-201',
     {
@@ -282,19 +312,23 @@ const kycApplications = new Map([
   ],
 ]);
 
-const otpChallenges = new Map();
-const authSessions = new Map();
-
-
+const rawOtpChallenges = new Map();
+const rawAuthSessions = new Map();
+const otpChallenges = persistedMap(rawOtpChallenges, (o) => dbSync.upsertOtpChallenge(o));
+const authSessions = persistedMap(rawAuthSessions, (s) => dbSync.upsertAuthSession(s));
 
 // ─── Phase E: Field Execution, Privacy Releases, Reviews & Checklists ────────
-const contactReleases = new Map();
-const bookingReviews = new Map();
-const chemicalChecklists = new Map();
+const rawContactReleases = new Map();
+const rawBookingReviews = new Map();
+const rawChemicalChecklists = new Map();
+const contactReleases = persistedMap(rawContactReleases, (r) => dbSync.upsertContactRelease(r));
+const bookingReviews = persistedMap(rawBookingReviews, (r) => dbSync.upsertBookingReview(r));
+const chemicalChecklists = persistedMap(rawChemicalChecklists, (c) => dbSync.upsertChemicalChecklist(c));
 
 // ─── Phase F: Payments, Earnings, Payouts, Settlements & Double-Entry Ledger ──
-const payments = new Map();
-const workerEarnings = new Map([
+const rawPayments = new Map();
+const payments = persistedMap(rawPayments, (p) => dbSync.upsertPayment(p));
+const rawWorkerEarnings = new Map([
   [
     'earn-seed-001',
     {
@@ -356,7 +390,7 @@ const workerEarnings = new Map([
     },
   ],
 ]);
-const workerPayouts = new Map([
+const rawWorkerPayouts = new Map([
   [
     'po-001',
     {
@@ -401,7 +435,7 @@ const workerPayouts = new Map([
   ],
 ]);
 
-const agencySettlements = new Map([
+const rawAgencySettlements = new Map([
   [
     'as-001',
     {
@@ -461,16 +495,20 @@ const agencySettlements = new Map([
   ],
 ]);
 
-const accountingLedger = [];
+const rawAccountingLedger = [];
+const accountingLedger = persistedArray(rawAccountingLedger, (e) => dbSync.insertLedgerEntry(e));
 
 // ─── Phase G: Telemetry, Notifications Outbox & Background Jobs ─────────────
-const technicianGpsTelemetry = [];
-const notificationsLog = new Map();
-const backgroundJobs = [];
+const rawTechnicianGpsTelemetry = [];
+const technicianGpsTelemetry = persistedArray(rawTechnicianGpsTelemetry, (t) => dbSync.insertTelemetry(t));
+const rawNotificationsLog = new Map();
+const notificationsLog = persistedMap(rawNotificationsLog, (n) => dbSync.upsertNotification(n));
+const rawBackgroundJobs = [];
+const backgroundJobs = persistedArray(rawBackgroundJobs, (j) => dbSync.upsertBackgroundJob(j));
 const deadLetterQueue = [];
 
 // ─── Phase H: Admin Kernel, System Config, Audit Logs, Disputes & PII Vault ───
-const systemConfig = new Map([
+const rawSystemConfig = new Map([
   ['maintenance_mode', { key: 'maintenance_mode', value: false, description: 'Emergency kill switch pausing new booking creation', isPublic: true, updatedAt: new Date().toISOString() }],
   ['auto_dispatch', { key: 'auto_dispatch', value: true, description: 'Automatic technician assignment upon agency booking approval', isPublic: false, updatedAt: new Date().toISOString() }],
   ['geo_lock_enabled', { key: 'geo_lock_enabled', value: true, description: 'Enforce 500m geofence verification on technician arrival', isPublic: false, updatedAt: new Date().toISOString() }],
@@ -482,8 +520,9 @@ const systemConfig = new Map([
   ['commission_agency_pct', { key: 'commission_agency_pct', value: 30, description: 'Agency / franchise share percentage', isPublic: false, updatedAt: new Date().toISOString() }],
 ]);
 
-const systemAuditLogs = [];
-const disputes = new Map([
+const rawSystemAuditLogs = [];
+const systemAuditLogs = rawSystemAuditLogs;
+const rawDisputes = new Map([
   [
     'disp-001',
     {
@@ -504,7 +543,8 @@ const disputes = new Map([
     },
   ],
 ]);
-const piiRevealTokens = new Map();
+const rawPiiRevealTokens = new Map();
+const piiRevealTokens = persistedMap(rawPiiRevealTokens, (r) => dbSync.upsertPiiRevealToken(r));
 
 // ─── Phase D: Service Catalog, Bookings, Events & Idempotency Store ───────────
 
@@ -644,15 +684,39 @@ const defaultServices = [
   },
 ];
 
-const serviceCatalog = new Map(defaultServices.map((s) => [s.id, { ...s }]));
-const bookings = new Map();
-const bookingItems = new Map();
-const bookingEvents = new Map();
-const idempotencyStore = new Map();
+const rawServiceCatalog = new Map(defaultServices.map((s) => [s.id, { ...s }]));
+const rawBookings = new Map();
+const rawBookingItems = new Map();
+const rawBookingEvents = new Map();
+const rawIdempotencyStore = new Map();
+
+const users = persistedMap(rawUsers, (u) => dbSync.upsertUser(u));
+const customerProfiles = persistedMap(rawCustomerProfiles, (p) => dbSync.upsertCustomerProfile(p));
+const customerAddresses = persistedMap(rawCustomerAddresses, (a) => dbSync.upsertCustomerAddress(a));
+const agencyProfiles = persistedMap(rawAgencyProfiles, (a) => dbSync.upsertAgencyProfile(a));
+const agencyApplications = persistedMap(rawAgencyApplications, (a) => dbSync.upsertKycRecord({ ...a, subjectType: 'AGENCY', subjectId: a.id }));
+const technicianProfiles = persistedMap(rawTechnicianProfiles, (t) => dbSync.upsertTechnicianProfile(t));
+const kycApplications = persistedMap(rawKycApplications, (k) => dbSync.upsertKycRecord(k));
+const workerEarnings = persistedMap(rawWorkerEarnings, (e) => dbSync.upsertWorkerEarning(e));
+const workerPayouts = persistedMap(rawWorkerPayouts, (p) => dbSync.upsertWorkerPayout(p));
+const agencySettlements = persistedMap(rawAgencySettlements, (s) => dbSync.upsertAgencySettlement(s));
+const systemConfig = persistedMap(rawSystemConfig, (c) => dbSync.upsertSystemConfig(c));
+const disputes = persistedMap(rawDisputes, (d) => dbSync.upsertDispute(d));
+const serviceCatalog = persistedMap(rawServiceCatalog, (s) => dbSync.upsertServiceCatalog(s));
+const bookings = persistedMap(rawBookings, (b) => dbSync.upsertBooking(b));
+const bookingItems = persistedMap(rawBookingItems, (items) => {
+  if (Array.isArray(items)) items.forEach((it) => dbSync.upsertBookingItem(it));
+});
+const bookingEvents = persistedMap(rawBookingEvents, (evts, bookingId) => {
+  const b = rawBookings.get(bookingId);
+  if (b) dbSync.upsertBooking(b);
+  if (Array.isArray(evts) && evts.length > 0) dbSync.insertBookingEvent(evts[evts.length - 1]);
+});
+const idempotencyStore = persistedMap(rawIdempotencyStore, (rec) => dbSync.upsertIdempotencyKey(rec));
 
 // Seed initial demo booking in agency queue
 const seedBookingId = 'bk-seed-4021';
-bookings.set(seedBookingId, {
+rawBookings.set(seedBookingId, {
   id: seedBookingId,
   bookingReference: 'EHC-2026-04021',
   customerId: 'prof-cust-001',
@@ -680,7 +744,7 @@ bookings.set(seedBookingId, {
   updatedAt: new Date().toISOString(),
 });
 
-bookingEvents.set(seedBookingId, [
+rawBookingEvents.set(seedBookingId, [
   {
     id: 'evt-001',
     bookingId: seedBookingId,
@@ -746,6 +810,7 @@ export const dataStore = {
     if (user.failedAttempts >= 5) {
       user.lockedUntil = new Date(Date.now() + 15 * 60 * 1000).toISOString(); // 15-minute lockout
     }
+    dbSync.upsertUser(user);
   },
 
   resetFailedLogin(userId) {
@@ -753,6 +818,7 @@ export const dataStore = {
     if (!user) return;
     user.failedAttempts = 0;
     user.lockedUntil = null;
+    dbSync.upsertUser(user);
   },
 
   // OTP Challenges
@@ -846,6 +912,7 @@ export const dataStore = {
     const s = authSessions.get(refreshHash);
     if (s) {
       s.revokedAt = new Date().toISOString();
+      dbSync.upsertAuthSession(s);
     }
   },
 
@@ -1215,6 +1282,7 @@ export const dataStore = {
     for (const t of technicianProfiles.values()) {
       if (t.id === technicianId || t.userId === technicianId) {
         t.isOnDuty = Boolean(isOnDuty);
+        dbSync.upsertTechnicianProfile(t);
         return t;
       }
     }
@@ -1260,6 +1328,7 @@ export const dataStore = {
       app.status = status;
     }
     app.reviewedAt = now;
+    dbSync.upsertKycRecord(app);
 
     // Activate technician only when BOTH Agency approval AND Admin KYC verification are APPROVED
     if (app.agencyApprovalStatus === 'APPROVED' && app.adminKycStatus === 'APPROVED') {
@@ -1267,9 +1336,11 @@ export const dataStore = {
       if (tech) {
         tech.kycStatus = 'APPROVED';
         tech.isOnDuty = true;
+        dbSync.upsertTechnicianProfile(tech);
       }
       if (app.userId && users.has(app.userId)) {
         users.get(app.userId).status = 'ACTIVE';
+        dbSync.upsertUser(users.get(app.userId));
       }
       // Increment approved agency technician counter if dynamically onboarded
       const agy = Array.from(agencyProfiles.values()).find((a) => a.id === app.agencyId);
@@ -1975,6 +2046,7 @@ export const dataStore = {
     payment.gatewayPaymentId = gatewayPaymentId || payment.gatewayPaymentId || `pay_${crypto.randomBytes(8).toString('hex')}`;
     payment.gatewaySignature = gatewaySignature || `sig_${crypto.randomBytes(16).toString('hex')}`;
     payment.capturedAt = now;
+    dbSync.upsertPayment(payment);
 
     if (b) {
       b.paymentStatus = 'CAPTURED';
@@ -2362,6 +2434,7 @@ export const dataStore = {
     settlement.status = 'DISBURSED';
     settlement.utr = `UTR-RAZORPAYX-${Date.now().toString().slice(-8)}`;
     settlement.disbursedAt = now;
+    dbSync.upsertAgencySettlement(settlement);
 
     // Ledger entry: Debit AGENCY_PAYABLE, Credit BANK_CLEARING
     const txId = `tx-${crypto.randomUUID().slice(0, 8)}`;
@@ -2414,9 +2487,11 @@ export const dataStore = {
     const now = new Date().toISOString();
     payment.status = 'REFUNDED';
     payment.refundedAt = now;
+    dbSync.upsertPayment(payment);
     if (b) {
       b.paymentStatus = 'REFUNDED';
       b.updatedAt = now;
+      dbSync.upsertBooking(b);
     }
 
     // Ledger reversal: Credit ACCOUNTS_RECEIVABLE, Debit PLATFORM_REVENUE, WORKER_PAYABLE, AGENCY_PAYABLE
@@ -2654,6 +2729,7 @@ export const dataStore = {
     } else {
       job.status = 'FAILED';
     }
+    dbSync.upsertBackgroundJob(job);
     return job;
   },
 
@@ -2662,6 +2738,7 @@ export const dataStore = {
     if (!job) return null;
     job.status = 'COMPLETED';
     job.completedAt = new Date().toISOString();
+    dbSync.upsertBackgroundJob(job);
     return job;
   },
 
@@ -2715,6 +2792,7 @@ export const dataStore = {
       createdAt: new Date().toISOString(),
     };
     systemAuditLogs.unshift(entry);
+    dbSync.insertAuditLog(entry);
     return entry;
   },
 
@@ -2816,6 +2894,7 @@ export const dataStore = {
     dispute.resolvedBy = adminId;
     dispute.resolvedAt = new Date().toISOString();
     dispute.updatedAt = new Date().toISOString();
+    dbSync.upsertDispute(dispute);
 
     this.recordAuditLog({
       actorId: adminId,
@@ -2890,6 +2969,30 @@ export const dataStore = {
     };
   },
 
+  collections: {
+    users: rawUsers,
+    customerProfiles: rawCustomerProfiles,
+    customerAddresses: rawCustomerAddresses,
+    agencyProfiles: rawAgencyProfiles,
+    agencyApplications: rawAgencyApplications,
+    technicianProfiles: rawTechnicianProfiles,
+    kycApplications: rawKycApplications,
+    serviceCatalog: rawServiceCatalog,
+    bookings: rawBookings,
+    bookingItems: rawBookingItems,
+    bookingEvents: rawBookingEvents,
+    contactReleases: rawContactReleases,
+    bookingReviews: rawBookingReviews,
+    chemicalChecklists: rawChemicalChecklists,
+    payments: rawPayments,
+    workerEarnings: rawWorkerEarnings,
+    workerPayouts: rawWorkerPayouts,
+    agencySettlements: rawAgencySettlements,
+    accountingLedger: rawAccountingLedger,
+    systemConfig: rawSystemConfig,
+    systemAuditLogs: rawSystemAuditLogs,
+    disputes: rawDisputes,
+  },
 };
 
 export const store = dataStore;

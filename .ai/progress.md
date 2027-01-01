@@ -86,6 +86,12 @@
   - Agency Join (`GSTIN` + Agency Name + Reg ID), Admin approval with Unique Agency Registration Code (`EHC-AGY-XXXX`) + SMS/Email notifications, and Agency Mobile + OTP login (`apps/agency-dashboard/src/App.jsx`, `apps/admin-dashboard/src/pages/KycTab.jsx`, `apps/api/`).
   - Technician 2-step KYC onboarding with Unique Agency Code auto-mapping and Agency + Admin dual-approval gate (`apps/worker-app/src/App.jsx`, `apps/api/`), verified with `119/119` Vitest tests, Turborepo production build, and live Playwright E2E tests.
 
+- [x] **Supabase PostgreSQL Live Wiring & Zero Local DB Policy:**
+  - Added Rule 5 (**Zero Local Storage & Zero Local DB**) to `rules.md` and removed `.pest-free-live-state.json` Vite middleware from `apps/customer-app/vite.config.js` and `apps/worker-app/vite.config.js`.
+  - Added `apps/api/src/common/db.js` (`pg.Pool` with SSL, `.env` loader, deterministic `toUuid`/`fromUuid` mapping) and `apps/api/src/common/supabaseSync.js` connecting all 28 required Supabase tables (`public.*`) with startup seeding, hydration, and write-through persistence.
+  - Updated `apps/api/src/main.js`, `apps/api/src/router.js` (`/ready` live DB health check), and `apps/api/src/common/store.js` (`persistedMap` / `persistedArray` wrappers).
+  - Verified live Supabase hydration (`users: 6`, `bookings: 1`, `service_catalog: 7`, `system_config: 9`), `119/119` Vitest tests, and `4/4` Turborepo builds.
+
 ---
 
 ## 2. In Progress (🚧 In Progress)

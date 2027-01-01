@@ -7,6 +7,7 @@ import { paymentsController } from './payments/payments.controller.js';
 import { realtimeController } from './realtime/realtime.controller.js';
 import { adminController } from './admin/admin.controller.js';
 import { HttpError } from './auth/guards.js';
+import { checkDbHealth } from './common/db.js';
 import { BOOKING_STATUS, USER_ROLES, PAYMENT_STATUS, KYC_STATUS } from '@pest-free/shared-types';
 
 export async function routeRequest(req, body = {}, meta = {}) {
@@ -26,9 +27,11 @@ export async function routeRequest(req, body = {}, meta = {}) {
   }
 
   if (path === '/ready' && method === 'GET') {
+    const db = await checkDbHealth();
     return {
-      status: 'ready',
-      database: 'connected_memory_store',
+      status: db.connected ? 'ready' : 'degraded',
+      database: db.mode,
+      databaseHost: db.host || null,
       redis: 'pending_optional',
       requestId: meta.requestId,
     };

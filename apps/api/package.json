@@ -11,6 +11,7 @@
     "@pest-free/shared-types": "*",
     "@pest-free/shared-config": "*",
     "@pest-free/shared-utils": "*",
+    "pg": "^8.11.5",
     "zod": "^4.6.5"
   }
 }
